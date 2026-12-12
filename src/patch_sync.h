@@ -7,8 +7,8 @@
    Change detection: the GitHub contents listing carries the git blob SHA of every file in xml/. A cache file
    (PS_CACHE_DIR/PS_CACHE_NAME, one "<sha> <file name> <title IDs>" line per repository file) remembers the SHA each
    file had when it was last merged without errors, and the title IDs it feeds. A file is not downloaded or merged
-   again only when its listed SHA equals the cached one AND every title ID file it feeds still exists in PS_DIR; a
-   deleted file is downloaded again and recreated. Cache lines without title IDs (older cache files) are never trusted.
+   again only when its listed SHA equals the cached one and every listed file still contains NeoEnabler entries.
+   Reinstalling the Chinese XML pack can replace the files while leaving their names and the SHA cache intact.
    Delete the cache file to force a full sync. */
 #pragma once
 #include <stdio.h>
@@ -22,6 +22,7 @@
 #include <unistd.h>
 #include "xml_merge.h"
 #include "game_patches.h"
+#include "edition_xml.h"
 
 #ifndef PS_DIR
 #define PS_DIR "/data/user/patches/xml_orbis"
@@ -136,9 +137,9 @@ static int ps_backup(ps_result *r, const char *dir, const char *name, const char
     return 0;
 }
 
-typedef struct { char name[16]; char title[96]; } ps_file;
+typedef struct { char name[16]; char title[192]; int has_neo; } ps_file;
 
-/* Title ID files in dir and the Title of their first entry (read from the first 64 KiB). */
+/* Inspect the actual XML once per sync, including Neo entries appended after large community patches. */
 static int ps_scan(const char *dir, ps_file *files, int cap) {
     DIR *d = opendir(dir);
     if (!d) return -1;
@@ -147,11 +148,25 @@ static int ps_scan(const char *dir, ps_file *files, int cap) {
         if (!ps_title_file(e->d_name)) continue;
         char path[160]; size_t len; xm_block b;
         snprintf(path, sizeof(path), "%s/%.13s", dir, e->d_name);
-        char *buf = ps_read(path, 64 << 10, &len);
+        struct stat st;
+        if (stat(path, &st) || st.st_size <= 0 || st.st_size > PS_MAX_FILE) continue;
+        char *buf = ps_read(path, (size_t)st.st_size, &len);
         if (!buf) continue;
         if (xm_next(buf, len, 0, &b) && b.title && b.title_len < sizeof(files[n].title)) {
             snprintf(files[n].name, sizeof(files[n].name), "%.13s", e->d_name);
             memcpy(files[n].title, b.title, b.title_len); files[n].title[b.title_len] = 0;
+            const edition_rule *rule = edition_for(files[n].name);
+            int has_source = 0, has_target = 0;
+            files[n].has_neo = 0;
+            do {
+                if (!b.requires_len) continue;
+                files[n].has_neo = 1;
+                if (!rule) break;
+                if (!edition_resolution(&b, rule)) continue;
+                if (xm_same(b.ver, b.ver_len, rule->source, strlen(rule->source))) has_source = 1;
+                if (edition_target(&b, rule)) has_target = 1;
+            } while (xm_next(buf, len, b.end, &b));
+            if (has_source && !has_target) files[n].has_neo = 0;
             n++;
         }
         free(buf);
@@ -247,6 +262,13 @@ static int ps_listed_ids(const char *xml, size_t len, const char *repo_name, cha
     }
     const char *us = strrchr(repo_name, '_');
     if (!n && us && ps_title_file(us + 1)) snprintf(ids[n++], 16, "%s", us + 1);
+    /* The Chinese pack uses "NieR: Automata", upstream uses "NieR:Automata".
+       Map this edition by ID, without loosening title matching for other games. */
+    if (n < cap && !strcmp(repo_name, NIER_REPO_FILE) && xm_title_is(xml, len, "NieR:Automata", 13)) {
+        for (int i = 0; i < n; i++)
+            if (!strcmp(ids[i], ZH_NIER ".xml")) return n;
+        strcpy(ids[n++], ZH_NIER ".xml");
+    }
     return n;
 }
 
@@ -272,6 +294,36 @@ static void ps_merge_into(ps_result *r, const char *dir, const char *name, const
     free(out); free(cur);
 }
 
+static void ps_apply_target(ps_result *r, const char *dir, const char *name, const char *repo_name,
+                            const char *xml, size_t xml_len) {
+    char *edition = NULL;
+    size_t len;
+    int added = edition_xml(name, xml, xml_len, &edition, &len);
+    if (added < 0 || len > PS_MAX_FILE) {
+        log_line("patches: %s edition merge failed, original kept", name);
+        free(edition);
+        r->errors++;
+        return;
+    }
+    if (edition) {
+        xml = edition;
+        log_line("edition: %s %s (%d entries)", name, edition_for(name)->label, added);
+    }
+    char path[192];
+    struct stat st;
+    snprintf(path, sizeof path, "%s/%.13s", dir, name);
+    if (!stat(path, &st)) {
+        ps_merge_into(r, dir, name, repo_name, xml, len);
+    } else if (errno != ENOENT || ps_write(dir, name, xml, len)) {
+        log_line("patches: creating %s failed (errno %d)", name, errno);
+        r->errors++;
+    } else {
+        log_line("patches: %s created from %s", name, repo_name);
+        r->files_created++;
+    }
+    free(edition);
+}
+
 static void ps_apply(ps_result *r, const char *dir, const ps_file *files, int count,
                      const char *repo_name, const char *xml, size_t xml_len) {
     xm_block first;
@@ -285,17 +337,11 @@ static void ps_apply(ps_result *r, const char *dir, const ps_file *files, int co
     for (int i = 0; i < count; i++) {
         if (!xm_title_is(xml, xml_len, files[i].title, strlen(files[i].title))) continue;
         for (int k = 0; k < nids; k++) done[k] |= !strcmp(ids[k], files[i].name);
-        ps_merge_into(r, dir, files[i].name, repo_name, xml, xml_len);
+        ps_apply_target(r, dir, files[i].name, repo_name, xml, xml_len);
     }
     /* Every listed title ID: merged when its file exists with another Title, created when missing. */
     for (int k = 0; k < nids; k++) {
-        if (done[k]) continue;
-        char path[160]; struct stat st;
-        snprintf(path, sizeof(path), "%s/%s", dir, ids[k]);
-        if (!stat(path, &st)) { ps_merge_into(r, dir, ids[k], repo_name, xml, xml_len); continue; }
-        if (ps_write(dir, ids[k], xml, xml_len)) { log_line("patches: creating %s failed (errno %d)", ids[k], errno); r->errors++; continue; }
-        log_line("patches: %s created from %s", ids[k], repo_name);
-        r->files_created++;
+        if (!done[k]) ps_apply_target(r, dir, ids[k], repo_name, xml, xml_len);
     }
     if (!nids) { log_line("patches: %s has no title ID, skipped", repo_name); r->errors++; }
 }
@@ -328,19 +374,23 @@ static int ps_ids_csv(const char *xml, size_t len, const char *repo_name, char *
     return 1;
 }
 
-/* 1 when the cached title IDs are known and every one of those patch files exists in dir. Otherwise 0, with the
-   reason in why. This is the failsafe against a deleted file being skipped because its SHA is cached. */
-static int ps_cache_files_exist(const ps_cache_ent *c, const char *dir, char *why, size_t cap) {
+static int ps_cache_files_ready(const ps_cache_ent *c, const ps_file *files, int count, char *why, size_t cap) {
     if (!c->ids[0]) { snprintf(why, cap, "its title IDs are not cached yet"); return 0; }
+    if (!strcmp(c->name, NIER_REPO_FILE) && !strstr(c->ids, ZH_NIER)) {
+        snprintf(why, cap, "the cache predates " ZH_NIER);
+        return 0;
+    }
     for (const char *p = c->ids; *p;) {
         const char *comma = strchr(p, ',');
         size_t n = comma ? (size_t)(comma - p) : strlen(p);
-        char id[16], path[192]; struct stat st;
+        char id[16];
         if (n != 9) { snprintf(why, cap, "its cached title IDs are invalid"); return 0; }
         snprintf(id, sizeof id, "%.9s.xml", p);
         if (!ps_title_file(id)) { snprintf(why, cap, "its cached title IDs are invalid"); return 0; }
-        snprintf(path, sizeof path, "%s/%s", dir, id);
-        if (stat(path, &st)) { snprintf(why, cap, "%s is missing", id); return 0; }
+        int i = 0;
+        while (i < count && strcmp(files[i].name, id)) i++;
+        if (i == count) { snprintf(why, cap, "%s is missing", id); return 0; }
+        if (!files[i].has_neo) { snprintf(why, cap, "%s has no Neo entries", id); return 0; }
         p = comma ? comma + 1 : p + n;
     }
     return 1;
@@ -556,9 +606,8 @@ static void patch_sync(ps_result *r) {
         ps_cache_ent *ce = cacheable ? ps_cache_find(repo_name) : NULL;
         if (ce) ce->seen = 1;                          /* still listed, so it stays in the cache */
         if (ce && !strncmp(ce->sha, sha, 40)) {
-            /* Same SHA is not enough: a deleted patch file must be downloaded and created again. */
             char why[48];
-            if (ps_cache_files_exist(ce, PS_DIR, why, sizeof why)) {
+            if (ps_cache_files_ready(ce, files, count, why, sizeof why)) {
                 log_line("patches: %s unchanged on GitHub (SHA %.7s), skipped", repo_name, sha);
                 r->skipped++; continue;
             }

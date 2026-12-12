@@ -15,6 +15,7 @@
 #define APPMETA_DIR ROOT "/appmeta"
 #define APP_DIR ROOT "/app"
 #define PATCH_DIR ROOT "/patch"
+#define HZ120_DIR ROOT "/videoout_120hz"
 #define PS_NO_HTTP 1
 
 static int logs;
@@ -59,6 +60,26 @@ static void install_game(const char *tid, const char *title, const char *app_ver
 static const gp_patch *pick(gp_patch *p, int n, int needs_8gib) {
     for (int i = 0; i < n; i++) if (!!p[i].needs_8gib == needs_8gib) return &p[i];
     return NULL;
+}
+
+static void check_bloodborne(const char *version, const char *issue) {
+    int n, seen = 0;
+    game_t *games = games_scan(&n);
+    for (int i = 0; i < n; i++) {
+        game_t *game = &games[i];
+        if (strcmp(game->tid, "CUSA03023")) continue;
+        seen++;
+        assert(!strcmp(game->version, version));
+        if (issue) {
+            assert(game->issue && !strcmp(game->issue, issue));
+            assert(!game->count && !game->patches && !game_needs(game->tid));
+            if (!strcmp(issue, "版本不匹配")) assert(!strcmp(game->supported, "01.09"));
+        } else {
+            assert(!game->issue && game->count && game->patches[0].needs_pro);
+        }
+    }
+    assert(seen == 1);
+    games_free(games, n);
 }
 
 int main(int argc, char **argv) {
@@ -198,6 +219,25 @@ int main(int argc, char **argv) {
     assert(v && !strcmp(v->name, "KILLZONE SHADOW FALL") && !strcmp(v->game_ver, "01.81"));
     games_free(gs, ng);
     assert(!game_info("CUSA00190", name, sizeof name, ver, sizeof ver) && !strcmp(ver, "01.81"));
+    /* Merged edition: a package with its own metadata, no separate update and no appmeta SFO. */
+    install_game("CUSA03023", "血源 MOD", "01.09", argv[1], "Bloodborne_CUSA00900.xml");
+    char path[160];
+    appmeta_file("CUSA03023", "param.sfo", path, sizeof path);
+    sfo = ps_read(path, 4096, &sfo_len);
+    assert(sfo && sfo_len == 256 && !unlink(path));
+    assert(!rmdir(APPMETA_DIR "/CUSA03023") && !ps_mkdirs(APP_DIR "/CUSA03023"));
+    memcpy(pkg + 0x40, sfo, sfo_len);
+    free(sfo);
+    put(APP_DIR "/CUSA03023/app.pkg", pkg, sizeof pkg);
+    assert(!game_info("CUSA03023", name, sizeof name, ver, sizeof ver));
+    assert(!strcmp(name, "血源 MOD") && !strcmp(ver, "01.09"));
+    check_bloodborne("01.09", NULL);
+    install_game("CUSA03023", "血源 MOD", "09.99", argv[1], "Bloodborne_CUSA00900.xml");
+    check_bloodborne("09.99", "版本不匹配");
+    assert(!unlink(APP_DIR "/CUSA03023/app.pkg") && !unlink(path));
+    check_bloodborne("", "未读到游戏版本");
+    assert(!unlink(PS_DIR "/CUSA03023.xml"));
+    check_bloodborne("", "补丁文件缺失或无法读取");
     /* One frame rate entry per executable: enabling one turns off the other; a menu toggle and other executables stay. */
     const char *fx = "<Patch>\n"
         "<Metadata Title=\"F\" Name=\"60 FPS\" AppVer=\"01.00\" AppElf=\"eboot.bin\"><PatchList/></Metadata>\n"
@@ -218,6 +258,19 @@ int main(int argc, char **argv) {
     assert(gp_setting(s, sl, f[0].hash) == 0 && gp_setting(s, sl, f[1].hash) == 1 && gp_setting(s, sl, f[2].hash) == 1 &&
            gp_setting(s, sl, f[3].hash) == 1); free(s);
     assert((game_needs("CUSA99995") & NEEDS_120HZ) && !(game_needs("CUSA99995") & NEEDS_PRO));
+    assert(!access(HZ120_DIR "/CUSA99995", F_OK));
+    assert(!game_set_patch("CUSA99995", f[0].hash, 1, 1, msg, sizeof msg));
+    assert(access(HZ120_DIR "/CUSA99995", F_OK));
+    put(HZ120_DIR "/CUSA99995", "", 0);
+    assert(!game_set_patch("CUSA99995", f[1].hash, 1, 1, msg, sizeof msg));
+    assert(!game_set_patch("CUSA99995", f[1].hash, 0, 1, msg, sizeof msg));
+    assert(!access(HZ120_DIR "/CUSA99995", F_OK));
+    assert(hz120_sync("../bad-id", 1) < 0);
+    assert(!unlink(HZ120_DIR "/CUSA99995"));
+    assert(!mkdir(PS_DIR "/!_settings.xml.neo-tmp", 0700));
+    assert(game_set_patch("CUSA99995", f[1].hash, 1, 1, msg, sizeof msg) == -1);
+    assert(access(HZ120_DIR "/CUSA99995", F_OK));
+    assert(!(game_needs("CUSA99995") & NEEDS_120HZ));
     free(f);
     puts("PASS 8 GiB patches turned off while 8 GiB is unavailable, other patches kept, one resolution per executable");
     return 0;

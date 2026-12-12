@@ -33,7 +33,6 @@ static void log_line(const char *fmt, ...);
 #include "memory_control.h"
 #include "gpu_control.h"
 #include "cpu_control.h"
-#include "video_settings.h"
 #include "settings.h"
 #include "http_request.h"
 #include "log_mirror.h"
@@ -264,60 +263,6 @@ static int settings_save(void) {
     return rename(SETTINGS_PATH ".tmp", SETTINGS_PATH);
 }
 
-/* 120 Hz video output: a flag of ps-patch-system itself (apply_120hz_videoout in its !_settings.xml), not a NeoEnabler
-   setting, so it is read from and written to that file and nothing is kept in /data/neo-settings. Only that
-   attribute changes; the file is replaced in one step so a failed write leaves the old one. */
-static char *video_xml_read(size_t *n) {
-    size_t len = 0; char *raw = ps_read(HZ120_XML, 64 << 10, &len);
-    if (!raw) {
-        static int logged;
-        if (!logged) { logged = 1; log_line("120 Hz: cannot read %s", HZ120_XML); }
-        return NULL;
-    }
-    char *t = malloc(len + 1);
-    if (t) { memcpy(t, raw, len); t[len] = 0; }
-    free(raw); *n = len;
-    return t;
-}
-/* 1 on, 0 off, -1 unavailable (file missing/unreadable or no recognisable flag). */
-static int video_120hz_state(void) {
-    size_t n; char *t = video_xml_read(&n);
-    if (!t) return -1;
-    int r = hz120_get(t); free(t);
-    return r;
-}
-static int video_120hz_set(int on) {
-    size_t n; char *t = video_xml_read(&n);
-    if (!t) return -1;
-    size_t cap = n + 64; char *out = malloc(cap);
-    int len = out ? hz120_set(t, on, out, cap) : -1;
-    free(t);
-    int rc = -1;
-    if (len >= 0 && !write_file(HZ120_XML ".neo.tmp", out, (size_t)len)) rc = rename(HZ120_XML ".neo.tmp", HZ120_XML);
-    free(out);
-    return rc;
-}
-
-/* 120 Hz video output for a launch, like 8GB Mode: turned on when the game being started has an enabled entry that
-   needs it, and turned off again once no game runs, unless it was already on (the user's own setting). */
-static struct { int active, seen_game; char tid[10]; time_t since; } hz_launch;
-
-static void hz120_launch(const char *tid, int needs) {
-    if (!(needs & NEEDS_120HZ)) {
-        if (hz_launch.active && !video_120hz_set(0)) log_line("120 Hz: %s does not need it, turned off", tid);
-        hz_launch.active = 0;
-        return;
-    }
-    int state = video_120hz_state();
-    if (state == 0) {
-        if (video_120hz_set(1)) { log_line("120 Hz: %s needs the 120 Hz video output, could not turn it on", tid); return; }
-        log_line("120 Hz: %s needs the 120 Hz video output, turned on for this launch", tid);
-    } else if (state < 0) { log_line("120 Hz: %s needs the 120 Hz video output, ps-patch-system settings not found", tid); return; }
-    if (state == 0 || hz_launch.active) {
-        hz_launch.active = 1; hz_launch.seen_game = 0; hz_launch.since = time(NULL);
-        snprintf(hz_launch.tid, sizeof hz_launch.tid, "%s", tid);
-    }
-}
 
 /* Returns 0 already installed, 1 installed now, <0 error. "Installed" means registered in the system
    (sceAppInstUtilAppExists) with the current param.json and icon: deleting the shortcut from the home
@@ -613,8 +558,8 @@ static void sb_esc(sbuf *b, const char *s) {
 }
 
 static const char page_head[] =
-    "<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-    "<title>NeoEnabler</title><style>"
+    "<!doctype html><html lang=zh-CN><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+    "<title>NeoEnabler-zh</title><style>"
     ":root{color-scheme:dark;--bg:#080b12;--surface:#111722;--surface-2:#171f2d;--line:#263145;--text:#f4f7fb;"
     "--muted:#95a2b8;--blue:#55a7ff;--blue-strong:#147ee8;--green:#52d39a;--amber:#f2bd5d;--red:#ff6c79;--radius:14px}"
     "*{box-sizing:border-box}"
@@ -669,7 +614,7 @@ static const char page_head[] =
     ".msg{margin:0 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}"
     ".search{width:100%;min-height:42px;margin:0 0 14px;padding:0 14px;border:1px solid var(--line);border-radius:10px;"
     "background:#0c111a;color:var(--text);font:inherit}.search:focus{outline:2px solid var(--blue);outline-offset:1px}"
-    ".game[hidden]{display:none}"
+    ".game[hidden]{display:none}.game .info:only-child{padding-bottom:12px;overflow-wrap:anywhere}"
     "ul{margin:6px 0 0;padding-left:18px}small{color:var(--muted)}"
     "</style><script>/* the browser of older firmwares has no <dialog>: it gets the legacy panel */"
     "if(typeof document.createElement('dialog').showModal!=='function')location.replace('/legacy');</script>"
@@ -680,15 +625,15 @@ static int v4_active(const shell_t *s) { return s->pid > 0 && s->frame && v4_sta
 
 static void page_header(sbuf *b, const char *active) {
     uint32_t fw_raw = fw_raw_version();
-    sb_printf(b, "%s<header><div class=brand><div class=mark>N</div><h1>NeoEnabler <small>FW %x.%02x</small></h1></div>"
-              "<nav aria-label='Pages'><a href=/%s>Games</a>%s%s%s%s%s%s</nav>"
-              "<form method=post><button class=danger formaction=/quit>Quit</button></form></header>",
+    sb_printf(b, "%s<header><div class=brand><div class=mark>N</div><h1>NeoEnabler-zh <small>FW %x.%02x</small></h1></div>"
+              "<nav aria-label='Pages'><a href=/%s>游戏</a>%s%s%s%s%s%s</nav>"
+              "<form method=post><button class=danger formaction=/quit>退出</button></form></header>",
               page_head, (fw_raw >> 24) & 0xff, (fw_raw >> 16) & 0xff,
               !strcmp(active, "games") ? " aria-current=page" : "",
               gpu_available() ? "<a href=/gpu" : "", gpu_available() && !strcmp(active, "gpu") ? " aria-current=page" : "",
-              gpu_available() ? ">GPU clock</a>" : "",
+              gpu_available() ? ">GPU 频率</a>" : "",
               cpu_available() ? "<a href=/cpu" : "", cpu_available() && !strcmp(active, "cpu") ? " aria-current=page" : "",
-              cpu_available() ? ">CPU clock</a>" : "");
+              cpu_available() ? ">CPU 频率</a>" : "");
 }
 
 /* Status, game patches update, logs and the advanced overrides. In the legacy panel the forms carry legacy=1, so the
@@ -696,49 +641,41 @@ static void page_header(sbuf *b, const char *active) {
 static void page_status(sbuf *b, int legacy) {
     int mem_ok = memory_available();
     const char *hid = legacy ? "<input type=hidden name=legacy value=1>" : "";
-    int hz120 = video_120hz_state();
     shell_t s; int st = hook_state(&s);
     if (st == HOOK_OFF && v4_active(&s)) st = HOOK_ON;
     mb_snapshot memory; memory_check(&memory);
     char running[1024]; games_text(running, sizeof(running), 1);
     char patches_esc[768]; html_escape(patches_message, patches_esc, sizeof(patches_esc));
     sb_printf(b, "<aside>"
-              "<div class=card><h2>Status</h2>"
-              "<div>PS4 Pro mode <span class='state %s'>%s</span></div>"
-              "<div style='margin-top:6px'>8GB Mode <span class='state %s'>%s</span></div>"
-              "<div style='margin-top:6px'>120 Hz mode <span class='state %s'>%s</span></div>"
-              "<p><small>Pro mode, 8GB Mode and 120 Hz mode follow the enabled patches of each game. 8GB Mode and 120 Hz mode "
-              "return to their original state when the game closes.</small></p><b>Game running</b><ul>%s</ul></div>"
-              "<div class=card><h2>Game patches</h2><p>%s</p><small>Downloads the patches from the NeoEnabler repository "
-              "into " PS_DIR ". Changed files are backed up to " PS_BACKUP_ROOT " first.</small>"
-              "<form method=post>%s<button formaction=/patches/update>Update Patches</button></form></div>"
-              "<div class=card><h2>Logs</h2><small>Kernel logs, including every NeoEnabler step.</small>"
-              "<form method=post>%s<a href=/logs target=_blank><button type=button>Show Logs</button></a>"
-              "<a href=/logs/download><button type=button>Download Logs</button></a>"
-              "<button formaction=/logs/save>Save Logs</button><button formaction=/diagnostic/save>Save Diagnostic</button></form></div>"
-              "<div class=card><h2>Advanced</h2>"
-              "<form method=post>%s<input type=hidden name=on value=%d><b>120 Hz video output</b> "
-              "<span class='state %s'>%s</span><br><small>Lowers input lag especially with VRR. 120 fps in some titles. Can cause issues. It also turns on by itself for a game whose patch needs it and off when that game closes.</small><br>"
-              "<button formaction=/advanced/hz120%s>%s</button></form>"
-              "<form method=post style='margin-top:12px'>%s<input type=hidden name=on value=%d><b>Pro mode for every PS4 game</b> "
-              "<span class='state %s'>%s</span><br><small>Not recommended, it can cause issues without a dedicated patch.</small><br>"
+              "<div class=card><h2>运行状态</h2>"
+              "<div>PS4 Pro 模式 <span class='state %s'>%s</span></div>"
+              "<div style='margin-top:6px'>8 GiB 模式 <span class='state %s'>%s</span></div>"
+              "<p><small>勾选 120 Hz 补丁时会同步中文补丁管理器的游戏白名单。手动开启的项目由你管理。</small></p>"
+              "<b>运行中的游戏</b><ul>%s</ul></div>"
+              "<div class=card><h2>游戏补丁</h2><p>%s</p><small>从上游同步补丁到 "
+              PS_DIR "，更新前备份到 " PS_BACKUP_ROOT "。</small>"
+              "<form method=post>%s<button formaction=/patches/update>更新补丁</button></form></div>"
+              "<div class=card><h2>日志</h2><small>查看补丁同步记录、游戏版本和内核日志。</small>"
+              "<form method=post>%s<a href=/logs target=_blank><button type=button>查看日志</button></a>"
+              "<a href=/logs/download><button type=button>下载日志</button></a>"
+              "<button formaction=/logs/save>保存日志</button><button formaction=/diagnostic/save>保存诊断信息</button></form></div>"
+              "<div class=card><h2>高级设置</h2>"
+              "<form method=post style='margin-top:12px'>%s<input type=hidden name=on value=%d><b>所有 PS4 游戏启用 Pro 模式</b> "
+              "<span class='state %s'>%s</span><br><small>缺少专用补丁时，游戏可能无法正常运行。</small><br>"
               "<button formaction=/advanced/neo>%s</button></form>"
-              "<form method=post style='margin-top:12px'>%s<input type=hidden name=on value=%d><b>Keep 8GB Mode on</b> "
-              "<span class='state %s'>%s</span><br><small>Not recommended, it can cause issues without a dedicated patch.</small><br>"
+              "<form method=post style='margin-top:12px'>%s<input type=hidden name=on value=%d><b>始终启用 8 GiB 模式</b> "
+              "<span class='state %s'>%s</span><br><small>缺少专用补丁时，游戏可能无法正常运行。</small><br>"
               "<button formaction=/advanced/memory%s>%s</button></form></div>"
               "<small style='text-align:center'>" VERSION "</small></aside>",
               st == HOOK_ON && running_pro == 1 ? "on" : "off",
-              st != HOOK_ON ? state_text(st) : running_pro == 1 ? "enabled" : running_pro == 0 ? "disabled" : "ready",
+              st != HOOK_ON ? state_text(st) : running_pro == 1 ? "已启用" : running_pro == 0 ? "已关闭" : "就绪",
               memory.state == MB_8GIB ? "on" : "off",
-              memory.state == MB_8GIB ? "enabled" : !fw_raw_version() ? "firmware unavailable" : !memory_supported() ? "not supported" : !mem_ok ? "unavailable" : "ready",
-              hz120 == 1 ? "on" : "off", hz120 == 1 ? "enabled" : hz120 == 0 ? "ready" : "unavailable",
+              memory.state == MB_8GIB ? "已启用" : !fw_raw_version() ? "固件版本未知" : !memory_supported() ? "不支持" : !mem_ok ? "不可用" : "就绪",
               running, patches_esc, hid, hid,
-              hid, hz120 != 1, hz120 == 1 ? "on" : "off", hz120 == 1 ? "enabled" : hz120 == 0 ? "disabled" : "unavailable",
-              hz120 < 0 ? " disabled" : "", hz120 == 1 ? "Turn off" : "Turn on",
-              hid, !force_neo, force_neo ? "on" : "off", force_neo ? "on" : "off", force_neo ? "Turn off" : "Turn on",
+              hid, !force_neo, force_neo ? "on" : "off", force_neo ? "已开启" : "已关闭", force_neo ? "关闭" : "开启",
               hid, !force_8gib, force_8gib && mem_ok ? "on" : "off",
-              !force_8gib ? "off" : mem_ok ? "on" : "requested, not available", !force_8gib && !mem_ok ? " disabled" : "",
-              force_8gib ? "Turn off" : "Turn on");
+              !force_8gib ? "已关闭" : mem_ok ? "已开启" : "已请求，暂不可用", !force_8gib && !mem_ok ? " disabled" : "",
+              force_8gib ? "关闭" : "开启");
 }
 
 /* Set for a request of the legacy panel (its paths, or legacy=1 in the form): pages answer with the legacy panel. */
@@ -781,8 +718,8 @@ static int words_match(const char *text, const char *q) {
 /* Panel for the browser of older firmwares: plain pages and forms, no script needed (a patch checkbox submits its
    form), no CSS variables, grid or overlays. */
 static const char legacy_head[] =
-    "<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-    "<title>NeoEnabler</title><style>"
+    "<!doctype html><html lang=zh-CN><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+    "<title>NeoEnabler-zh</title><style>"
     "*{box-sizing:border-box}body{margin:0;background:#080b12;color:#f4f7fb;font:15px/1.45 sans-serif}"
     "header{padding:12px 16px;background:#111722;border-bottom:1px solid #263145}h1{font-size:19px;margin:0 0 8px}"
     "h1 small{color:#95a2b8;font-weight:normal;font-size:13px;margin-left:8px}a{color:#55a7ff}"
@@ -814,10 +751,38 @@ static const char legacy_head[] =
 
 static void legacy_header(sbuf *b, const char *msg) {
     uint32_t fw_raw = fw_raw_version();
-    sb_printf(b, "%s<header><h1>NeoEnabler <small>FW %x.%02x</small></h1><a href=/legacy><button type=button>Games</button></a>"
-              "<form method=post action=/quit style='display:inline'><button class=danger>Quit</button></form></header><main>",
+    sb_printf(b, "%s<header><h1>NeoEnabler-zh <small>FW %x.%02x</small></h1><a href=/legacy><button type=button>游戏</button></a>"
+              "<form method=post action=/quit style='display:inline'><button class=danger>退出</button></form></header><main>",
               legacy_head, (fw_raw >> 24) & 0xff, (fw_raw >> 16) & 0xff);
     if (msg && msg[0]) { sb_printf(b, "<p class=msg>"); sb_esc(b, msg); sb_printf(b, "</p>"); }
+}
+
+static void game_versions_html(const game_t *g, char base[128], char update[128]) {
+    html_escape(g->game_ver[0] ? g->game_ver : "未知", base, 128);
+    html_escape(!g->update ? "无" : g->update_ver[0] ? g->update_ver : "未知", update, 128);
+}
+
+static void game_edition_info(sbuf *b, const game_t *g) {
+    const char *note = game_edition_note(g->tid, g->version);
+    if (note) sb_printf(b, "<small>%s</small>", note);
+}
+
+/* A version mismatch should explain itself without presenting unusable checkboxes. */
+static void game_issue_card(sbuf *b, const game_t *g) {
+    sb_printf(b, "<article class='game' data-search='");
+    sb_esc(b, g->name);
+    sb_printf(b, " %s'><div class=info><b>", g->tid);
+    sb_esc(b, g->name[0] ? g->name : g->tid);
+    sb_printf(b, "</b><small>%s · 本机版本 ", g->tid);
+    sb_esc(b, g->version[0] ? g->version : "未知");
+    sb_printf(b, "</small><div>%s</div>", g->issue);
+    game_edition_info(b, g);
+    if (g->supported[0]) {
+        sb_printf(b, "<small>补丁支持 ");
+        sb_esc(b, g->supported);
+        sb_printf(b, "</small>");
+    }
+    sb_printf(b, "</div></article>");
 }
 
 /* Legacy games page: search, one card per game (icon, name, title ID, Play, Patches), then the status. */
@@ -828,22 +793,32 @@ static void serve_legacy(int fd, const char *msg, const char *q) {
     if (n) {
         sb_printf(&b, "<form method=post action=/legacy><input type=text name=q value='");
         sb_esc(&b, q);
-        sb_printf(&b, "' placeholder='Search by name or title ID'> <button>Search</button></form><div style='margin-top:14px'>");
-    } else sb_printf(&b, "<div class=card><b>No installed game with NeoEnabler patches</b><p><small>Games appear here when "
-                         PS_DIR " has a patch for their installed version that needs PS4 Pro mode. Use Update Patches "
-                         "to download the patches.</small></p></div><div>");
+        sb_printf(&b, "' placeholder='按游戏名称或 ID 搜索'> <button>搜索</button></form><div style='margin-top:14px'>");
+    } else sb_printf(&b, "<div class=card>未检测到已安装的 PS4 游戏</div><div>");
+    int other_games = 0;
     for (int i = 0; i < n; i++) {
         char text[160];
         snprintf(text, sizeof text, "%s %s", g[i].name, g[i].tid);
         if (!words_match(text, q)) continue;
         shown++;
+        if (g[i].issue) {
+            if (!g[i].supported[0] && !other_games) {
+                sb_printf(&b, "<details%s><summary>其他已安装游戏</summary>", *q || shown == 1 ? " open" : "");
+                other_games = 1;
+            }
+            game_issue_card(&b, &g[i]);
+            continue;
+        }
         sb_printf(&b, "<div class=game><img src='/icon/%s' alt=''><div class=info><span class=name>", g[i].tid);
         sb_esc(&b, g[i].name[0] ? g[i].name : g[i].tid);
-        sb_printf(&b, "</span><span class=meta>%s</span></div><div class=actions><form method=post action=/legacy/play>"
-                      "<input type=hidden name=tid value=%s><button class=primary>Play</button></form>"
-                      "<a href='/legacy/patches?tid=%s'><button type=button>Patches</button></a></div></div>", g[i].tid, g[i].tid, g[i].tid);
+        sb_printf(&b, "</span><span class=meta>%s</span>", g[i].tid);
+        game_edition_info(&b, &g[i]);
+        sb_printf(&b, "</div><div class=actions><form method=post action=/legacy/play>"
+                      "<input type=hidden name=tid value=%s><button class=primary>启动</button></form>"
+                      "<a href='/legacy/patches?tid=%s'><button type=button>补丁</button></a></div></div>", g[i].tid, g[i].tid);
     }
-    if (n && !shown) sb_printf(&b, "<p class=card>No game matches the search.</p>");
+    if (other_games) sb_printf(&b, "</details>");
+    if (n && !shown) sb_printf(&b, "<p class=card>没有匹配的游戏</p>");
     sb_printf(&b, "</div>");
     games_free(g, n);
     page_status(&b, 1);
@@ -858,21 +833,26 @@ static void serve_legacy(int fd, const char *msg, const char *q) {
 static void serve_legacy_patches(int fd, const char *tid, const char *q, const char *msg) {
     int n; game_t *g = games_scan(&n), *x = NULL;
     for (int i = 0; i < n; i++) if (!strcmp(g[i].tid, tid)) x = &g[i];
-    if (!x) { games_free(g, n); serve_legacy(fd, "This game has no NeoEnabler patches", ""); return; }
+    if (!x || x->issue) {
+        games_free(g, n);
+        serve_legacy(fd, "当前版本没有可用的 NeoEnabler 补丁", tid);
+        return;
+    }
     sbuf b = {0};
     legacy_header(&b, msg);
     size_t sl; char *settings = settings_read(&sl);
     int mem_ok = memory_available(), shown = 0;
     const char *title = x->name[0] ? x->name : x->tid;
+    char base[128], update[128];
+    game_versions_html(x, base, update);
     sb_printf(&b, "<div class=whead><img src='/icon/%s' alt=''><h2>", x->tid);
     sb_esc(&b, title);
-    sb_printf(&b, " <span>(%s)</span></h2></div><div class=facts><div><span>Game version</span><b>%s</b></div>"
-                  "<div><span>Update version</span><b>%s</b></div><div><span>Patches</span><b>%d</b></div></div>"
+    sb_printf(&b, " <span>(%s)</span></h2></div><div class=facts><div><span>游戏版本</span><b>%s</b></div>"
+                  "<div><span>更新版本</span><b>%s</b></div><div><span>补丁</span><b>%d</b></div></div>"
                   "<form method=post action=/legacy/patches><input type=hidden name=tid value=%s><input type=text name=q value='",
-              x->tid, x->game_ver[0] ? x->game_ver : "Unknown", x->update ? (x->update_ver[0] ? x->update_ver : "Unknown") : "None",
-              x->count, x->tid);
+              x->tid, base, update, x->count, x->tid);
     sb_esc(&b, q);
-    sb_printf(&b, "' placeholder='Search patches'> <button>Search</button></form><div style='margin-top:14px'>");
+    sb_printf(&b, "' placeholder='搜索补丁'> <button>搜索</button></form><div style='margin-top:14px'>");
     for (int k = 0; k < x->count; k++) {
         const gp_patch *p = &x->patches[k];
         char text[2048];
@@ -888,14 +868,14 @@ static void serve_legacy_patches(int fd, const char *tid, const char *q, const c
         if (p->author[0]) { sb_printf(&b, "<span class=author>"); sb_esc(&b, p->author); sb_printf(&b, "</span>"); }
         sb_printf(&b, "<input type=checkbox onclick='this.form.submit()'%s%s><b>", on ? " checked" : "", blocked ? " disabled" : "");
         sb_esc(&b, p->name);
-        sb_printf(&b, "</b>%s", p->needs_8gib ? "<span class=tag>8GB Mode</span>" : "");
+        sb_printf(&b, "</b>%s", p->needs_8gib ? "<span class=tag>8 GiB 模式</span>" : "");
         if (p->needs_120hz) sb_printf(&b, "<span class=tag>120 Hz</span>");
         int main_i = gp_main_entry(x->patches, x->count, k);
-        if (main_i >= 0) { sb_printf(&b, "<span class=tag>Needs a "); sb_esc(&b, x->patches[main_i].title); sb_printf(&b, " resolution</span>"); }
+        if (main_i >= 0) { sb_printf(&b, "<span class=tag>需要先启用 "); sb_esc(&b, x->patches[main_i].title); sb_printf(&b, " 的分辨率补丁</span>"); }
         if (p->note[0]) { sb_printf(&b, "<i>"); sb_esc(&b, p->note); sb_printf(&b, "</i>"); }
         sb_printf(&b, "</label></form>");
     }
-    if (!shown) sb_printf(&b, "<p class=card>No patch matches the search.</p>");
+    if (!shown) sb_printf(&b, "<p class=card>没有匹配的补丁</p>");
     sb_printf(&b, "</div></main></body></html>");
     free(settings); games_free(g, n);
     if (b.p) reply_bytes(fd, "200 OK", "text/html; charset=utf-8", "no-store", b.p, b.n);
@@ -911,40 +891,53 @@ static void serve_page(int fd, const char *msg) {
     page_header(&b, "games");
     sb_printf(&b, "<main>");
     if (msg) { sb_printf(&b, "<p class=msg>"); sb_esc(&b, msg); sb_printf(&b, "</p>"); }
-    sb_printf(&b, "<div class=layout><section aria-label='Games'>");
+    sb_printf(&b, "<div class=layout><section aria-label='游戏'>");
     int n; game_t *g = games_scan(&n);
     size_t sl; char *settings = settings_read(&sl);
     int mem_ok = memory_available();
-    if (n) sb_printf(&b, "<input type=search id=game-search class=search placeholder='Search by name or title ID' "
-                         "autocomplete=off aria-label='Search games'><p id=no-match class=card hidden>No game matches the search.</p>");
-    if (!n) sb_printf(&b, "<div class=card><b>No installed game with NeoEnabler patches</b><p><small>Games appear here when "
-                          PS_DIR " has a patch for their installed version that needs PS4 Pro mode. Use Update Patches "
-                          "to download the patches.</small></p></div>");
-    /* cards (icon, name, title ID, Play and Patches), then one patch window per game, shown by Patches */
-    if (n) sb_printf(&b, "<div class=games>");
-    for (int i = 0; i < n; i++) {
+    if (n) sb_printf(&b, "<input type=search id=game-search class=search placeholder='按游戏名称或 ID 搜索' "
+                         "autocomplete=off aria-label='搜索游戏'><p id=no-match class=card hidden>没有匹配的游戏</p>");
+    if (!n) sb_printf(&b, "<div class=card>未检测到已安装的 PS4 游戏</div>");
+    int listed = 0;
+    while (listed < n && (!g[listed].issue || g[listed].supported[0])) listed++;
+    if (listed) sb_printf(&b, "<div class=games>");
+    for (int i = 0; i < listed; i++) {
+        if (g[i].issue) {
+            game_issue_card(&b, &g[i]);
+            continue;
+        }
         const char *title = g[i].name[0] ? g[i].name : g[i].tid;
         sb_printf(&b, "<article class=game data-search='");
         sb_esc(&b, g[i].name);
         sb_printf(&b, " %s'><img class=art src='/icon/%s' alt='' loading=lazy><div class=info><b class=name>", g[i].tid, g[i].tid);
         sb_esc(&b, title);
-        sb_printf(&b, "</b><span class=meta>%s</span></div><div class=actions><button type=button class=primary data-play=%s>Play</button>"
-                      "<button type=button data-open=w-%s>Patches</button></div></article>", g[i].tid, g[i].tid, g[i].tid);
+        sb_printf(&b, "</b><span class=meta>%s</span>", g[i].tid);
+        game_edition_info(&b, &g[i]);
+        sb_printf(&b, "</div><div class=actions><button type=button class=primary data-play=%s>启动</button>"
+                      "<button type=button data-open=w-%s>补丁</button></div></article>", g[i].tid, g[i].tid);
     }
-    if (n) sb_printf(&b, "</div>");
-    for (int i = 0; i < n; i++) {
+    if (listed) sb_printf(&b, "</div>");
+    if (listed < n) {
+        sb_printf(&b, "<details id=other-games style='margin-top:16px'%s><summary>其他已安装游戏（%d）</summary>"
+                      "<div class=games>", listed ? "" : " open data-expanded", n - listed);
+        for (int i = listed; i < n; i++) game_issue_card(&b, &g[i]);
+        sb_printf(&b, "</div></details>");
+    }
+    for (int i = 0; i < listed; i++) {
+        if (g[i].issue) continue;
         const char *title = g[i].name[0] ? g[i].name : g[i].tid;
-        sb_printf(&b, "<div class=window id=w-%s hidden><div class=sheet role=dialog aria-modal=true aria-label='Patches of ", g[i].tid);
+        char base[128], update[128];
+        game_versions_html(&g[i], base, update);
+        sb_printf(&b, "<div class=window id=w-%s hidden><div class=sheet role=dialog aria-modal=true aria-label='补丁 · ", g[i].tid);
         sb_esc(&b, title);
         sb_printf(&b, "'><div class=whead><img src='/icon/%s' alt='' loading=lazy><h2>", g[i].tid);
         sb_esc(&b, title);
-        sb_printf(&b, " <span>(%s)</span></h2><button type=button class=close data-close aria-label=Close>Close</button></div>"
-                      "<dl class=facts><div><dt>Game version</dt><dd>%s</dd></div><div><dt>Update version</dt><dd>%s</dd></div>"
-                      "<div><dt>Patches</dt><dd>%d</dd></div></dl>"
-                      "<input type=search class='search patch-search' placeholder='Search patches' autocomplete=off aria-label='Search patches'>"
-                      "<p class='card none' hidden>No patch matches the search.</p><ul class=patches>", g[i].tid,
-                  g[i].game_ver[0] ? g[i].game_ver : "Unknown", g[i].update ? (g[i].update_ver[0] ? g[i].update_ver : "Unknown") : "None",
-                  g[i].count);
+        sb_printf(&b, " <span>(%s)</span></h2><button type=button class=close data-close aria-label=关闭>关闭</button></div>"
+                      "<dl class=facts><div><dt>游戏版本</dt><dd>%s</dd></div><div><dt>更新版本</dt><dd>%s</dd></div>"
+                      "<div><dt>补丁</dt><dd>%d</dd></div></dl>"
+                      "<input type=search class='search patch-search' placeholder='搜索补丁' autocomplete=off aria-label='搜索补丁'>"
+                      "<p class='card none' hidden>没有匹配的补丁</p><ul class=patches>", g[i].tid,
+                  base, update, g[i].count);
         for (int k = 0; k < g[i].count; k++) {
             const gp_patch *p = &g[i].patches[k];
             int on = gp_setting(settings, sl, p->hash) == 1, blocked = p->needs_8gib && !mem_ok && !on;
@@ -961,10 +954,10 @@ static void serve_page(int fd, const char *msg) {
             if (p->author[0]) { sb_printf(&b, "<span class=author>"); sb_esc(&b, p->author); sb_printf(&b, "</span>"); }
             sb_printf(&b, "<b>");
             sb_esc(&b, p->name);
-            sb_printf(&b, "</b>%s", p->needs_8gib ? "<span class=tag>8GB Mode</span>" : "");
+            sb_printf(&b, "</b>%s", p->needs_8gib ? "<span class=tag>8 GiB 模式</span>" : "");
             if (p->needs_120hz) sb_printf(&b, "<span class=tag>120 Hz</span>");
             int main_i = gp_main_entry(g[i].patches, g[i].count, k);
-            if (main_i >= 0) { sb_printf(&b, "<span class=tag>Needs a "); sb_esc(&b, g[i].patches[main_i].title); sb_printf(&b, " resolution</span>"); }
+            if (main_i >= 0) { sb_printf(&b, "<span class=tag>需要先启用 "); sb_esc(&b, g[i].patches[main_i].title); sb_printf(&b, " 的分辨率补丁</span>"); }
             if (p->note[0]) { sb_printf(&b, "<i>"); sb_esc(&b, p->note); sb_printf(&b, "</i>"); }
             sb_printf(&b, "</span></label></li>");
         }
@@ -1427,9 +1420,7 @@ static void build_report(sbuf *b) {
     mb_snapshot m; memory_check(&m);
     sb_printf(b, "8GB Mode: %s (requested %s): %s\n", m.state == MB_8GIB ? "enabled" : m.state == MB_UNKNOWN ? "unavailable" : "disabled",
               memory_target ? "on" : "off", m.detail);
-    { int hz = video_120hz_state();
-      sb_printf(b, "120 Hz mode: %s%s%s\n", hz == 1 ? "enabled" : hz == 0 ? "disabled" : "unavailable",
-                hz_launch.active ? ", turned on for launch of " : "", hz_launch.active ? hz_launch.tid : ""); }
+    sb_printf(b, "120 Hz: per-title whitelist " HZ120_DIR "\n");
     sb_printf(b, "GPU: %s, requested %u MHz, SMU %s%u MHz: %s\n", gpu_state_text(), gpu.target,
               gpu.reading_valid ? "" : "unavailable/last=", gpu.actual, gpu.message);
     sb_printf(b, "CPU: %s, requested %u MHz, SMU %s%u MHz: %s\n", cpu_state_text(), cpu.target,
@@ -1450,6 +1441,13 @@ static void build_report(sbuf *b) {
     int n; game_t *g = games_scan(&n);
     size_t sl = 0; char *settings = settings_read(&sl);
     for (int i = 0; i < n; i++) {
+        const char *note = game_edition_note(g[i].tid, g[i].version);
+        if (note) sb_printf(b, "edition %s: %s\n", g[i].tid, note);
+        if (g[i].issue) {
+            sb_printf(b, "game %s %s version %s: %s (Neo: %s)\n", g[i].tid, g[i].name,
+                      g[i].version[0] ? g[i].version : "unknown", g[i].issue, g[i].supported);
+            continue;
+        }
         sb_printf(b, "game %s %s version %s%s, enabled:", g[i].tid, g[i].name, g[i].version, g[i].update ? " (update installed)" : "");
         int any = 0;
         for (int k = 0; k < g[i].count; k++)
@@ -1677,7 +1675,6 @@ static void launch_poll(void) {
         pending.attr_off = launch_attr_offset(tid, info);
         patches_drop_8gib(tid);
         pending.needs = game_needs(tid);
-        hz120_launch(tid, pending.needs);
         if (force_neo) pending.needs |= NEEDS_PRO;
         log_line("launch: %s needs %s%s", tid, pending.needs & NEEDS_PRO ? "Pro mode" : "base mode",
                  pending.needs & NEEDS_8GIB ? " and 8GB Mode" : "");
@@ -1708,14 +1705,6 @@ static void launch_poll(void) {
 
 /* 8 GiB switched on for a launch goes back to the original budget when no game runs any more. */
 static void launch_tick(void) {
-    if (hz_launch.active) {
-        int games = mb_games();
-        if (games > 0) hz_launch.seen_game = 1;
-        else if (games == 0 && (hz_launch.seen_game || time(NULL) - hz_launch.since >= 60)) {
-            hz_launch.active = 0;
-            log_line("120 Hz: %s closed: %s", hz_launch.tid, video_120hz_set(0) ? "could not turn it off" : "turned off");
-        }
-    }
     if (!auto8.active || force_8gib) return;
     int games = mb_games();
     if (games > 0) { auto8.seen_game = 1; return; }
@@ -2050,14 +2039,6 @@ int main(void) {
             int saved = !settings_save();
             log_line("panel: %s%s", amsg, saved ? "" : " (settings not saved)");
             notify(amsg); log_state(); serve_page(fd, amsg);
-        } else if (post && !strcmp(path, "/advanced/hz120")) {
-            char on[4]; int value = !form_value(form_body, "on", on, sizeof on) && !strcmp(on, "1");
-            const char *amsg;
-            if (video_120hz_state() < 0) amsg = "120 Hz video output: ps-patch-system settings not found; nothing changed";
-            else if ((hz_launch.active = 0, video_120hz_set(value))) amsg = "120 Hz video output: could not write the ps-patch-system settings; nothing changed";
-            else amsg = value ? "120 Hz video output: on" : "120 Hz video output: off";
-            log_line("panel: %s", amsg);
-            notify(amsg); serve_page(fd, amsg);
         } else if (post && (!strcmp(path, "/gpu/enable") || !strcmp(path, "/gpu/disable"))) {
             int enable = !strcmp(path, "/gpu/enable"); unsigned target = gpu.target;
             if (enable && !gpu_available()) {     /* disable stays allowed: it restores the captured clock */
@@ -2140,10 +2121,8 @@ int main(void) {
             used = strlen(body);
             snprintf(body + used, sizeof body - used,
                      "force_neo: %d\nforce_8gib: %d\nlaunch_questions: %s\nlast_question: %u\n8gib_for_launch: %s\n"
-                     "video_120hz: %s\n120hz_for_launch: %s\nattr_detected: %s 0x%x\n",
+                     "video_120hz: per-title\nattr_detected: %s 0x%x\n",
                      force_neo, force_8gib, live_ok ? "enabled" : "unavailable", last_seq, auto8.active ? auto8.tid : "none",
-                     video_120hz_state() == 1 ? "enabled" : video_120hz_state() == 0 ? "disabled" : "unavailable",
-                     hz_launch.active ? hz_launch.tid : "none",
                      last_attr.tid[0] ? last_attr.tid : "none", last_attr.offset);
             used = strlen(body);
             bm_mailbox mail = {0}; int mail_ok = !bm_mail(&mail);

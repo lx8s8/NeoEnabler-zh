@@ -60,6 +60,7 @@ static uint32_t gp_ver_num(const char *v) {
 
 /* The version ps-patch-system matches entries against: the higher of APP_VER and VERSION. */
 static const char *gp_game_version(const char *app_ver, const char *version) {
+    if (!app_ver[0]) return version;
     uint32_t a = gp_ver_num(app_ver), b = gp_ver_num(version);
     return a != UINT32_MAX && b != UINT32_MAX && b > a ? version : app_ver;
 }
@@ -136,7 +137,8 @@ static int gp_needs_120hz(const char *requires, const char *name) {
 /* Frame rate entry: a non-resolution entry with "30/60/120 fps" in its name ("60 FPS", "120fps", "60 FPS Unlock").
    Toggles of an in-game menu are not alternatives to each other and stay out. */
 static int gp_is_fps(const char *name) {
-    if (strcasestr(name, "toggle")) return 0;
+    for (const char *s = name; *s; s++)
+        if (!strncasecmp(s, "toggle", 6)) return 0;
     for (const char *s = name; *s; s++) {
         if (strncmp(s, "30", 2) && strncmp(s, "60", 2) && strncmp(s, "120", 3)) continue;
         const char *e = s + (*s == '1' ? 3 : 2);

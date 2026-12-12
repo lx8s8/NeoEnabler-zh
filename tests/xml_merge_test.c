@@ -18,8 +18,23 @@ static const char ours[] =
 
 int main(void) {
     assert(xm_title_is(target, sizeof target - 1, " bloodborne", 11));
+    const char bilingual[] = "血源诅咒 (Bloodborne)";
+    const char other[] = "血源诅咒 (Bloodborne: Network Test)";
+    assert(xm_title_is(target, sizeof target - 1, bilingual, strlen(bilingual)));
+    assert(!xm_title_is(target, sizeof target - 1, other, strlen(other)));
+    assert(!xm_title_is(target, sizeof target - 1, "Other (Bloodborne)", 18));
     assert(!xm_title_is(target, sizeof target - 1, "Bloodborne: Network Test", 24));
     char *out; size_t n; int added, replaced;
+    const char zh[] = "<Patch><Metadata Title=\"血源诅咒 (Bloodborne)\" Name=\"跳过开场\" AppVer=\"01.09\">"
+                      "<PatchList><Line Type=\"bytes\" Address=\"0x1\" Value=\"0x00\"/></PatchList></Metadata></Patch>";
+    assert(!xm_merge(zh, strlen(zh), target, strlen(target), &out, &n, &added, &replaced));
+    assert(added == 1 && !replaced && strstr(out, "跳过开场") && !strstr(out, "Skip Intro"));
+    free(out);
+    const char required[] = "<Patch><Metadata Title=\"Bloodborne\" Name=\"Pro\" AppVer=\"01.09\" NeoRequires=\"pro\">"
+                            "<PatchList><Line Type=\"bytes\" Address=\"0x1\" Value=\"0x00\"/></PatchList></Metadata></Patch>";
+    assert(!xm_merge(zh, strlen(zh), required, strlen(required), &out, &n, &added, &replaced));
+    assert(!added && replaced == 1 && strstr(out, "NeoRequires=\"pro\""));
+    free(out);
     assert(!xm_merge(target, sizeof target - 1, ours, sizeof ours - 1, &out, &n, &added, &replaced));
     assert(added == 1 && replaced == 1 && strlen(out) == n);
     assert(strstr(out, "Name=\"Skip Intro\""));                       /* other entries kept */

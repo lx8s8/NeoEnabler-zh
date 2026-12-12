@@ -25,10 +25,12 @@
 
 typedef struct {
     char tid[10], name[128], version[16];
-    char game_ver[16], update_ver[16];   /* APP_VER of the game package and of the installed update ("" when none) */
-    int update;                 /* /user/patch/<title ID> exists */
+    char game_ver[16], update_ver[16];
+    int update;
     int count;
     gp_patch *patches;
+    const char *issue;
+    char supported[96];
 } game_t;
 
 /* Title IDs whose patches live in xml_orbis (ps-patch-system folder_for_title_id). */
@@ -37,84 +39,186 @@ static int game_tid(const char *s) {
            strspn(s + 4, "0123456789") == 5;
 }
 
-/* Path of a metadata file of a game: the internal appmeta folder, else the one of games on an external drive. */
+#include "video_settings.h"
+
+/* Use the same installation roots as ps-patch-system-zh. A merged update
+   can live entirely in app.pkg without a separate patch directory. */
+static const char *const meta_dirs[] = {
+    APPMETA_DIR, APPMETA_EXT_DIR, "/user/appmeta", "/user/appmeta/external",
+    "/mnt/ext0/user/appmeta", "/mnt/ext1/user/appmeta", NULL
+};
+static const char *const app_dirs[] = { APP_DIR, "/mnt/ext0/user/app", "/mnt/ext1/user/app", "/system_ex/app", NULL };
+static const char *const patch_dirs[] = { PATCH_DIR, "/mnt/ext0/user/patch", "/mnt/ext1/user/patch", NULL };
+
 static const char *appmeta_file(const char *tid, const char *file, char *path, size_t cap) {
     struct stat st;
-    snprintf(path, cap, APPMETA_DIR "/%.9s/%s", tid, file);
-    if (stat(path, &st)) snprintf(path, cap, APPMETA_EXT_DIR "/%.9s/%s", tid, file);
+    for (int i = 0; meta_dirs[i]; i++) {
+        snprintf(path, cap, "%s/%.9s/%s", meta_dirs[i], tid, file);
+        if (!stat(path, &st) && S_ISREG(st.st_mode) && st.st_size > 0) break;
+    }
     return path;
-}
-
-/* Name and version (the one ps-patch-system matches) of an installed game; 0 when its param.sfo is readable. */
-static int game_info(const char *tid, char *name, size_t name_cap, char *ver, size_t ver_cap) {
-    char path[96]; size_t n;
-    char *sfo = ps_read(appmeta_file(tid, "param.sfo", path, sizeof path), 64 << 10, &n);
-    if (!sfo) return -1;
-    char app[16], version[16];
-    gp_sfo((unsigned char *)sfo, n, "TITLE", name, name_cap);
-    gp_sfo((unsigned char *)sfo, n, "APP_VER", app, sizeof app);
-    gp_sfo((unsigned char *)sfo, n, "VERSION", version, sizeof version);
-    free(sfo);
-    snprintf(ver, ver_cap, "%s", gp_game_version(app, version));
-    return ver[0] ? 0 : -1;
 }
 
 static uint32_t game_be32(const unsigned char *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
 
-/* APP_VER of the param.sfo inside a PS4 package (entry 0x1000); 0 when found. */
-static int game_pkg_version(const char *path, char *ver, size_t cap) {
-    int fd = open(path, O_RDONLY), rc = -1;
-    if (fd < 0) return -1;
-    unsigned char head[0x20], e[32];
+/* Only the metadata entry of a package is needed, never its game data. */
+static unsigned char *game_pkg_sfo(const char *path, size_t *len) {
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return NULL;
+    unsigned char head[0x20], e[32], *sfo = NULL;
     if (pread(fd, head, sizeof head, 0) == (ssize_t)sizeof head && game_be32(head) == 0x7f434e54) {
         uint32_t count = game_be32(head + 0x10), table = game_be32(head + 0x18);
-        for (uint32_t i = 0; i < count && i < 4096 && rc; i++) {
+        for (uint32_t i = 0; i < count && i < 4096; i++) {
             if (pread(fd, e, sizeof e, (off_t)table + (off_t)i * 32) != (ssize_t)sizeof e) break;
             if (game_be32(e) != 0x1000) continue;
             uint32_t size = game_be32(e + 20);
-            unsigned char *sfo = size && size <= (64u << 10) ? malloc(size) : NULL;
-            if (sfo && pread(fd, sfo, size, game_be32(e + 16)) == (ssize_t)size) {
-                gp_sfo(sfo, size, "APP_VER", ver, cap);
-                rc = ver[0] ? 0 : -1;
-            }
-            free(sfo);
+            if (!size || size > (64u << 10)) break;
+            sfo = malloc(size);
+            if (!sfo) break;
+            if (pread(fd, sfo, size, game_be32(e + 16)) != (ssize_t)size) {
+                free(sfo);
+                sfo = NULL;
+            } else *len = size;
             break;
         }
     }
     close(fd);
+    return sfo;
+}
+
+typedef struct { char title[128], app[16], master[16]; } game_metadata;
+
+static int game_read_metadata(const char *const *dirs, const char *tid, const char *pkg, game_metadata *m) {
+    for (int i = 0; dirs[i]; i++) {
+        char path[160];
+        size_t len = 0;
+        snprintf(path, sizeof path, "%s/%.9s/%s", dirs[i], tid, pkg ? "sce_sys/param.sfo" : "param.sfo");
+        unsigned char *sfo = (unsigned char *)ps_read(path, 64 << 10, &len);
+        if (!sfo && pkg) {
+            snprintf(path, sizeof path, "%s/%.9s/%s", dirs[i], tid, pkg);
+            sfo = game_pkg_sfo(path, &len);
+        }
+        if (!sfo) continue;
+        char id[16];
+        gp_sfo(sfo, len, "TITLE_ID", id, sizeof id);
+        if (!id[0] || !strcmp(id, tid)) {
+            if (!m->title[0]) gp_sfo(sfo, len, "TITLE", m->title, sizeof m->title);
+            gp_sfo(sfo, len, "APP_VER", m->app, sizeof m->app);
+            gp_sfo(sfo, len, "VERSION", m->master, sizeof m->master);
+        }
+        free(sfo);
+        if (m->app[0] || m->master[0]) return 1;
+    }
+    return 0;
+}
+
+/* Use one version decision for the list, patch checkboxes and game lookup.
+   Keep an explicit version from a modded release, even when no patch matches it. */
+static int game_metadata_for(const char *tid, game_metadata *m) {
+    if (!game_tid(tid)) return -1;
+    if (game_read_metadata(meta_dirs, tid, NULL, m)) return 0;
+    if (game_read_metadata(patch_dirs, tid, "patch.pkg", m)) return 0;
+    return game_read_metadata(app_dirs, tid, "app.pkg", m) ? 0 : -1;
+}
+
+static int game_info(const char *tid, char *name, size_t name_cap, char *ver, size_t ver_cap) {
+    game_metadata m = {0};
+    int rc = game_metadata_for(tid, &m);
+    snprintf(name, name_cap, "%s", m.title);
+    snprintf(ver, ver_cap, "%s", gp_game_version(m.app, m.master));
     return rc;
 }
 
-/* Game and update versions. With an update, the appmeta param.sfo is the update's, so the game version comes from
-   the game package; when it cannot be read (a game mounted from another drive leaves /user/app empty), from the
-   master VERSION of that param.sfo. Without an update it is the appmeta APP_VER. */
 static void game_versions(game_t *g) {
-    char path[96]; size_t n;
-    g->game_ver[0] = g->update_ver[0] = 0;
-    char app[16] = "", master[16] = "", *sfo = ps_read(appmeta_file(g->tid, "param.sfo", path, sizeof path), 64 << 10, &n);
-    if (sfo) {
-        gp_sfo((unsigned char *)sfo, n, "APP_VER", app, sizeof app);
-        gp_sfo((unsigned char *)sfo, n, "VERSION", master, sizeof master);
-        free(sfo);
+    game_metadata m = {0};
+    game_metadata_for(g->tid, &m);
+    snprintf(g->name, sizeof g->name, "%s", m.title);
+    snprintf(g->version, sizeof g->version, "%s", gp_game_version(m.app, m.master));
+    for (int i = 0; patch_dirs[i]; i++) {
+        char path[160];
+        struct stat st;
+        snprintf(path, sizeof path, "%s/%.9s", patch_dirs[i], g->tid);
+        if (!stat(path, &st) && S_ISDIR(st.st_mode)) {
+            g->update = 1;
+            break;
+        }
     }
-    if (!g->update) { snprintf(g->game_ver, sizeof g->game_ver, "%s", app); return; }
-    snprintf(g->update_ver, sizeof g->update_ver, "%s", app);
-    snprintf(path, sizeof path, APP_DIR "/%.9s/app.pkg", g->tid);
-    if (game_pkg_version(path, g->game_ver, sizeof g->game_ver)) snprintf(g->game_ver, sizeof g->game_ver, "%s", master);
+    if (!g->update) {
+        snprintf(g->game_ver, sizeof g->game_ver, "%s", g->version);
+        return;
+    }
+    snprintf(g->update_ver, sizeof g->update_ver, "%s", g->version);
+    game_metadata base = {0};
+    game_read_metadata(app_dirs, g->tid, "app.pkg", &base);
+    snprintf(g->game_ver, sizeof g->game_ver, "%s", base.app[0] ? base.app : m.master);
 }
 
-/* Entries of the game's patch file that apply to its installed version; malloc'd, count in *n. */
-static gp_patch *game_patches(const char *tid, const char *ver, int *n) {
-    char path[96], file[16]; size_t len;
+static char *game_xml(const char *tid, char file[16], size_t *len) {
+    char path[160];
+    struct stat st;
+    snprintf(file, 16, "%.9s.xml", tid);
+    snprintf(path, sizeof path, "%s/%s", PS_DIR, file);
+    if (stat(path, &st) || st.st_size <= 0 || st.st_size > PS_MAX_FILE) return NULL;
+    return ps_read(path, (size_t)st.st_size, len);
+}
+
+/* The list of available versions is informational. Only gp_list selects entries. */
+static void game_catalog_info(game_t *g, const char *xml, size_t len) {
+    xm_block b;
+    for (size_t pos = 0; xm_next(xml, len, pos, &b); pos = b.end) {
+        if (!g->name[0]) gp_attr(xml, &b, "Title", g->name, sizeof g->name);
+        if (!b.requires_len) continue;
+        char version[96];
+        gp_attr(xml, &b, "AppVer", version, sizeof version);
+        if (!version[0] || strstr(g->supported, version)) continue;
+        size_t used = strlen(g->supported);
+        if (used + strlen(version) + 3 > sizeof g->supported) break;
+        if (used) strcat(g->supported, ", ");
+        strcat(g->supported, version);
+    }
+}
+
+static gp_patch *game_entries(const char *tid, const char *ver, int *n, game_t *display) {
+    char file[16];
+    size_t len;
     *n = 0;
-    snprintf(file, sizeof file, "%.9s.xml", tid);
-    snprintf(path, sizeof path, PS_DIR "/%s", file);
-    char *xml = ps_read(path, PS_MAX_FILE, &len);
-    if (!xml) return NULL;
-    gp_patch *p = malloc(sizeof(gp_patch) * GAME_MAX_PATCHES);
+    char *xml = game_xml(tid, file, &len);
+    if (!xml) {
+        if (display) display->issue = "补丁文件缺失或无法读取";
+        return NULL;
+    }
+    gp_patch *p = ver[0] ? malloc(sizeof(gp_patch) * GAME_MAX_PATCHES) : NULL;
     if (p) *n = gp_list(xml, len, file, ver, p, GAME_MAX_PATCHES);
+    if (display) {
+        int has_neo = 0;
+        for (int i = 0; i < *n; i++) has_neo |= p[i].needs_pro || p[i].needs_120hz;
+        if (!has_neo || !display->name[0]) game_catalog_info(display, xml, len);
+        if (!has_neo) {
+            if (!ver[0]) display->issue = "未读到游戏版本";
+            else if (!p) display->issue = "读取补丁时内存不足";
+            else if (display->supported[0]) display->issue = "版本不匹配";
+            else display->issue = "本地 XML 缺少 NeoEnabler 条目";
+            free(p);
+            p = NULL;
+            *n = 0;
+        }
+    }
     free(xml);
     return p;
+}
+
+static gp_patch *game_patches(const char *tid, const char *ver, int *n) {
+    return game_entries(tid, ver, n, NULL);
+}
+
+/* A package label supplied by the owner is separate from the version the
+   patch system actually reads. Do not change the lookup key or the hash. */
+static const char *game_edition_note(const char *tid, const char *version) {
+    if (!strcmp(tid, ZH_NIER) && (!strcmp(version, "01.00") || !strcmp(version, "1.00")))
+        return "港版整合包标注 1.04，系统显示 1.00。需核对港版 1.04 游戏程序。";
+    if (!strcmp(tid, ZH_BLOODBORNE) && (!strcmp(version, "01.10") || !strcmp(version, "1.10")))
+        return "1.10 实验选项沿用 1.09 配置，实际分辨率和 MOD 兼容性待验证。";
+    return NULL;
 }
 
 static void games_free(game_t *g, int n) {
@@ -124,46 +228,44 @@ static void games_free(game_t *g, int n) {
 
 static int game_cmp(const void *a, const void *b) {
     const game_t *x = a, *y = b;
+    if (!!x->issue != !!y->issue) return x->issue ? 1 : -1;
+    if (!!x->supported[0] != !!y->supported[0]) return x->supported[0] ? -1 : 1;
     int c = strcasecmp(x->name, y->name);
     return c ? c : strcmp(x->tid, y->tid);
 }
 
-/* Installed games that have at least one patch needing Pro mode for their version, sorted by name. */
+/* Keep unmatched installations visible for diagnosis, without offering
+   switches for entries of another game version. */
 static game_t *games_scan(int *count) {
     *count = 0;
     int cap = 32, n = 0;
     game_t *g = malloc(sizeof(game_t) * (size_t)cap);
     if (!g) return NULL;
-    const char *dirs[] = { APPMETA_DIR, APPMETA_EXT_DIR };
-    for (int di = 0; di < 2; di++) {
-        DIR *d = opendir(dirs[di]);
-        struct dirent *e;
-        if (!d) continue;
-        while ((e = readdir(d))) {
-            if (!game_tid(e->d_name)) continue;
-            int dup = 0;
-            for (int i = 0; i < n; i++) dup |= !strcmp(g[i].tid, e->d_name);
-            if (dup) continue;
-            game_t x = {0};
-            snprintf(x.tid, sizeof x.tid, "%.9s", e->d_name);
-            char path[96]; struct stat st;
-            snprintf(path, sizeof path, PS_DIR "/%s.xml", x.tid);
-            if (stat(path, &st) || game_info(x.tid, x.name, sizeof x.name, x.version, sizeof x.version)) continue;
-            x.patches = game_patches(x.tid, x.version, &x.count);
-            int pro = 0;
-            for (int i = 0; i < x.count; i++) pro |= x.patches[i].needs_pro || x.patches[i].needs_120hz;
-            if (!pro) { free(x.patches); continue; }
-            snprintf(path, sizeof path, PATCH_DIR "/%s", x.tid);
-            x.update = !stat(path, &st) && S_ISDIR(st.st_mode);
-            game_versions(&x);
-            if (n == cap) {
-                game_t *bigger = realloc(g, sizeof(game_t) * (size_t)(cap *= 2));
-                if (!bigger) { free(x.patches); break; }
-                g = bigger;
+    const char *const *roots[] = { meta_dirs, app_dirs, patch_dirs };
+    for (size_t root = 0; root < sizeof roots / sizeof roots[0]; root++) {
+        for (int di = 0; roots[root][di]; di++) {
+            DIR *d = opendir(roots[root][di]);
+            if (!d) continue;
+            struct dirent *e;
+            while ((e = readdir(d))) {
+                if (!game_tid(e->d_name)) continue;
+                int i = 0;
+                while (i < n && strcmp(g[i].tid, e->d_name)) i++;
+                if (i < n) continue;
+                if (n == cap) {
+                    game_t *bigger = realloc(g, sizeof(game_t) * (size_t)cap * 2);
+                    if (!bigger) { closedir(d); games_free(g, n); return NULL; }
+                    g = bigger;
+                    cap *= 2;
+                }
+                game_t *x = &g[n++];
+                *x = (game_t){0};
+                snprintf(x->tid, sizeof x->tid, "%.9s", e->d_name);
+                game_versions(x);
+                x->patches = game_entries(x->tid, x->version, &x->count, x);
             }
-            g[n++] = x;
+            closedir(d);
         }
-        closedir(d);
     }
     qsort(g, (size_t)n, sizeof(game_t), game_cmp);
     *count = n;
@@ -180,13 +282,27 @@ static char *settings_read(size_t *len) {
 enum { NEEDS_PRO = 1, NEEDS_8GIB = 2, NEEDS_120HZ = 4 };
 static int game_needs(const char *tid) {
     char name[128], ver[16];
-    if (!game_tid(tid) || game_info(tid, name, sizeof name, ver, sizeof ver)) return 0;
+    if (!game_tid(tid)) return 0;
+    int tracked = !strcmp(tid, ZH_BLOODBORNE) || !strcmp(tid, ZH_NIER);
+    if (game_info(tid, name, sizeof name, ver, sizeof ver)) {
+        if (tracked) log_line("edition: %s version unavailable", tid);
+        return 0;
+    }
     int n, needs = 0; size_t sl;
     gp_patch *p = game_patches(tid, ver, &n);
     char *s = settings_read(&sl);
+    int available = 0, selected = 0;
     for (int i = 0; i < n; i++) {
+        available += p[i].resolution;
         if (gp_setting(s, sl, p[i].hash) != 1) continue;
+        if (tracked) log_line("edition: %s version=%s selected=%s hash=%s", tid, ver, p[i].name, p[i].hash);
+        selected += p[i].resolution;
         needs |= (p[i].needs_pro ? NEEDS_PRO : 0) | (p[i].needs_8gib ? NEEDS_8GIB | NEEDS_PRO : 0) | (p[i].needs_120hz ? NEEDS_120HZ : 0);
+    }
+    if (tracked) {
+        const char *note = game_edition_note(tid, ver);
+        log_line("edition: %s version=%s resolution_options=%d selected=%d %s",
+                 tid, ver, available, selected, note ? note : "");
     }
     free(p); free(s);
     return needs;
@@ -199,6 +315,28 @@ static int game_flip(char **out, size_t *ol, const char *tid, const gp_patch *p,
     free(*out); *out = next; *ol = next_len;
     log_line("patches: %s: %s %s (%s)", tid, p->name, on ? "enabled" : "disabled", why);
     return 0;
+}
+
+/* Use the final checkbox state, including frame rate and resolution exclusions.
+   If the XML write fails, restore a whitelist change made for this edit. */
+static int game_save_settings(const char *tid, const gp_patch *patches, int count,
+                              const char *xml, size_t len, char *msg, size_t cap) {
+    int has_120hz = 0, enabled = 0;
+    for (int i = 0; i < count; i++) {
+        if (!patches[i].needs_120hz) continue;
+        has_120hz = 1;
+        if (gp_setting(xml, len, patches[i].hash) == 1) enabled = 1;
+    }
+    int changed = has_120hz ? hz120_sync(tid, enabled) : 0;
+    if (changed < 0) {
+        snprintf(msg, cap, "%s 的 120 Hz 白名单保存失败", tid);
+        return -1;
+    }
+    if (!ps_write(PS_DIR, "!_settings.xml", xml, len)) return 0;
+    if (changed && hz120_sync(tid, !enabled) < 0)
+        snprintf(msg, cap, "补丁保存失败，请在中文补丁管理器检查 %s 的 120 Hz 开关", tid);
+    else snprintf(msg, cap, "补丁设置保存失败");
+    return -1;
 }
 
 /* Enables or disables one patch of a game. Enabling a frame rate entry (fps) disables the other frame rate entries of the same AppElf. Enabling a NeoEnabler resolution entry disables the other NeoEnabler
@@ -276,7 +414,7 @@ static int game_set_patch(const char *tid, const char *hash, int on, int memory_
     if (rc == -2) snprintf(msg, cap, "%s: %s not enabled. A PS4 Pro patch for %s is required for %s, and none can be enabled",
                            tid, hit->name, p[main_i].title, hit->title);
     else if (rc) snprintf(msg, cap, "The patch system settings file is malformed; nothing changed");
-    else if (ps_write(PS_DIR, "!_settings.xml", out, ol)) { snprintf(msg, cap, "Writing the settings failed (errno %d)", errno); rc = -1; }
+    else if (game_save_settings(tid, p, n, out, ol, msg, cap)) rc = -1;
     else snprintf(msg, cap, "%s: %s %s%s%s", tid, hit->name, on ? "enabled" : "disabled",
                   others ? "; the other resolution was disabled" : fps_off ? "; the other frame rate entry was disabled" : "", extra);
     log_line("patches: %s", msg);

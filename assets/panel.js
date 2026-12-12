@@ -47,6 +47,11 @@ document.addEventListener('DOMContentLoaded', function () {
         var target = event.target;
         if (target.id === 'game-search') {
             var shown = filter(document.querySelectorAll('article.game'), target.value);
+            var other = document.getElementById('other-games');
+            if (other) {
+                other.hidden = !other.querySelector('article.game:not([hidden])');
+                other.open = target.value.trim() ? !other.hidden : other.hasAttribute('data-expanded');
+            }
             var none = document.getElementById('no-match');
             if (none) none.hidden = shown > 0;
         } else if (target.classList && target.classList.contains('patch-search')) {

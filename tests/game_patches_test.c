@@ -40,6 +40,7 @@ int main(void) {
     assert(gp_sfo(sfo, sizeof sfo, "APP", title, sizeof title) && !title[0]);   /* whole key only */
     assert(!strcmp(gp_game_version(app, ver), "01.02"));
     assert(!strcmp(gp_game_version("01.00", "01.05"), "01.05"));
+    assert(!strcmp(gp_game_version("", "01.09"), "01.09"));
     assert(!strcmp(gp_game_version("1.00", "x"), "1.00"));
 
     char d[64];

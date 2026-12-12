@@ -11,6 +11,7 @@
 
 static char test_dir[64], backup_root[64];
 #define PS_DIR test_dir
+#define PS_CACHE_DIR test_dir
 #define PS_BACKUP_ROOT backup_root
 #define PS_NO_HTTP 1
 
@@ -165,7 +166,7 @@ static void put(const char *name, const char *text) {
 }
 
 static char *get(const char *dir, const char *name, size_t *len) {
-    char path[512]; snprintf(path, sizeof(path), "%s/%s", dir, name);
+    char path[512]; snprintf(path, sizeof(path), "%s/%.96s", dir, name);
     return slurp(path, len);
 }
 
@@ -184,6 +185,40 @@ static int count_of(const char *s, size_t n, const char *pat) {
     int c = 0;
     for (const char *p = s; (p = xm_find(p, (size_t)(s + n - p), pat)); p++) c++;
     return c;
+}
+
+static void check_bloodborne_edition(const char *xml, size_t len, const repo_file *source) {
+    gp_patch original[8], trial[8], short_ver[8];
+    int n = gp_list(source->xml, source->len, "CUSA03023.xml", "01.09", original, 8);
+    assert(n == 6);
+    assert(gp_list(xml, len, "CUSA03023.xml", "01.10", trial, 8) == 4);
+    assert(gp_list(xml, len, "CUSA03023.xml", "1.10", short_ver, 8) == 4);
+    assert(!gp_list(xml, len, "CUSA03023.xml", "01.11", short_ver + 4, 4));
+    for (int i = 0; i < 4; i++) {
+        assert(trial[i].resolution && trial[i].needs_8gib == original[i].needs_8gib);
+        assert(strstr(trial[i].name, "实验") && strstr(trial[i].name, original[i].name));
+        assert(strcmp(trial[i].hash, original[i].hash) && strcmp(trial[i].hash, short_ver[i].hash));
+    }
+    xm_block b;
+    int kept = 0, copied = 0;
+    for (size_t pos = 0; xm_next(xml, len, pos, &b); pos = b.end) {
+        const char *block = xml + b.start;
+        size_t size = b.end - b.start;
+        if (xm_same(b.ver, b.ver_len, "01.09", 5)) {
+            char *text = strndup(block, size);
+            assert(text && xm_find(source->xml, source->len, text));
+            free(text);
+            kept++;
+        } else {
+            const char *lines = xm_find(block, size, "<PatchList>");
+            assert(lines && xm_same(b.ver, b.ver_len, "01.10,1.10", 10));
+            char *text = strndup(lines, (size_t)(block + size - lines));
+            assert(text && xm_find(source->xml, source->len, text));
+            free(text);
+            copied++;
+        }
+    }
+    assert(kept == 6 && copied == 4);
 }
 
 int main(int argc, char **argv) {
@@ -272,7 +307,9 @@ int main(int argc, char **argv) {
     for (int i = 0; i < repo_count; i++)
         for (int k = 0; k < nids[i]; k++) {
             size_t n; char *now = get(test_dir, ids[i][k], &n);
-            assert(now && n == repo[i].len && !memcmp(now, repo[i].xml, n));           /* created as downloaded */
+            assert(now);
+            if (!strcmp(ids[i][k], "CUSA03023.xml")) check_bloodborne_edition(now, n, &repo[i]);
+            else assert(n == repo[i].len && !memcmp(now, repo[i].xml, n));
             free(now);
         }
     size_t n; char *s = get(test_dir, "CUSA90003.xml", &n);
@@ -353,6 +390,66 @@ int main(int argc, char **argv) {
     s = get(test_dir, ids[0][0], &n);
     assert(strstr(s, "Name=\"Regional entry\"") && count_of(s, n, "<Metadata") == 1 + count_of(g->xml, g->len, "<Metadata"));
     free(s);
+
+    /* The zh pack can overwrite an existing region without changing the upstream SHA. */
+    const char *bloodborne = "Bloodborne_CUSA00900.xml";
+    free(listing);
+    listing = "[{\"sha\":\"0123456789012345678901234567890123456789\",\"download_url\":\""
+              PS_RAW_PREFIX "main/xml/Bloodborne_CUSA00900.xml\"}]";
+    patch_sync(&r);
+    assert(!r.errors && ps_cache_find(bloodborne));
+    patch_sync(&r);
+    assert(r.skipped == 1);
+    /* A cache from an older manager can already contain the 1.09 entries. */
+    s = get(test_dir, "CUSA00900.xml", &n);
+    assert(s);
+    put("CUSA03023.xml", s);
+    free(s);
+    patch_sync(&r);
+    assert(r.files_updated == 1 && !r.errors);
+    patch_sync(&r);
+    assert(r.skipped == 1);
+    put("CUSA03023.xml", "<Patch><Metadata Title=\"血源诅咒 (Bloodborne)\" Name=\"跳过开场\" "
+                         "AppVer=\"01.09\"><PatchList/></Metadata></Patch>");
+    patch_sync(&r);
+    assert(!r.errors && r.files_updated == 1 && !r.skipped);
+    s = get(test_dir, "CUSA03023.xml", &n);
+    assert(s && strstr(s, "跳过开场") && strstr(s, "NeoRequires=\"pro\""));
+    assert(count_of(s, n, "01.10,1.10") == 4);
+    free(s);
+    patch_sync(&r);
+    assert(r.skipped == 1);
+
+    listing = "[{\"sha\":\"0123456789012345678901234567890123456789\",\"download_url\":\""
+              PS_RAW_PREFIX "main/xml/NieRAutomata_CUSA04480.xml\"}]";
+    put("patch-sync-cache.txt", "0123456789012345678901234567890123456789 NieRAutomata_CUSA04480.xml CUSA04480,CUSA04551\n");
+    put("CUSA06592.xml", "<Patch><Metadata Title=\"尼尔：机械纪元 (NieR: Automata)\" Name=\"离线解锁真结局 E\" "
+                         "AppVer=\"mask\"><PatchList/></Metadata></Patch>");
+    patch_sync(&r);
+    assert(!r.errors && r.files_updated == 1);
+    s = get(test_dir, "CUSA06592.xml", &n);
+    gp_patch entries[8];
+    assert(s && strstr(s, "离线解锁真结局 E"));
+    assert(gp_list(s, n, "CUSA06592.xml", "01.00", entries, 8) == 1 && !entries[0].resolution);
+    assert(gp_list(s, n, "CUSA06592.xml", "01.04", entries, 8) == 1 && !entries[0].resolution);
+    assert(gp_list(s, n, "CUSA06592.xml", "01.06", entries, 8) == 4);
+    free(s);
+    patch_sync(&r);
+    assert(r.skipped == 1);
+
+    /* The packaged version alias is conditional on an actual 01.04 source. */
+    const char *fixture = "<Patch><Metadata Title=\"NieR:Automata\" AppVer=\"01.04\" Name=\"Test\" "
+                          "AppElf=\"eboot.bin\" NeoRequires=\"pro\"><PatchList/></Metadata></Patch>";
+    char *expanded, *again;
+    size_t expanded_len, again_len;
+    assert(edition_xml("CUSA06592.xml", fixture, strlen(fixture), &expanded, &expanded_len) == 1);
+    assert(gp_list(expanded, expanded_len, "CUSA06592.xml", "01.04", entries, 8) == 1);
+    assert(gp_list(expanded, expanded_len, "CUSA06592.xml", "01.00", entries + 1, 7) == 1);
+    assert(gp_list(expanded, expanded_len, "CUSA06592.xml", "1.00", entries + 2, 6) == 1);
+    assert(entries[1].resolution && strcmp(entries[0].hash, entries[1].hash));
+    assert(strcmp(entries[1].hash, entries[2].hash));
+    assert(edition_xml("CUSA06592.xml", expanded, expanded_len, &again, &again_len) == 0 && !again);
+    free(expanded);
 
     char cmd[600]; snprintf(cmd, sizeof(cmd), "rm -rf '%s'", root);
     assert(!system(cmd));

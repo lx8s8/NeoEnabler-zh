@@ -1,4 +1,15 @@
-# NeoEnabler
+# NeoEnabler-zh
+
+本分支基于 [gasb07/NeoEnabler](https://github.com/gasb07/NeoEnabler)，配合 [ps-patch-system-zh](https://github.com/lx8s8/ps-patch-system-zh) 使用。下方英文说明和截图来自上游，中文游戏页与按游戏保存的 120 Hz 设置需要使用本分支构建的版本。
+
+- 在 8765 面板按游戏 ID 搜索。版本不匹配时，游戏卡片会显示本机版本和补丁支持的版本。没有对应 XML 或 NeoEnabler 条目的游戏归入“其他已安装游戏”。
+- 《血源诅咒》`CUSA03023` 保留原版 `01.09` 配置。整合版 `01.10` 或 `1.10` 可在“更新补丁”后看到四个默认关闭的实验分辨率选项。它们沿用 1.09 的配置，尚未实机验证，可能与 MOD 冲突。出现闪退或画面异常时请关闭实验选项。
+- 《尼尔：机械纪元》`CUSA06592` 可识别系统显示 1.00、整合包标注 1.04 的情况。目前上游仅有 1.06 和 1.07 的分辨率配置，面板会提示版本不匹配。在有对应 1.04 配置前，该整合版没有可用的分辨率开关。
+- 排查上述两款游戏时，可在 8765 面板下载日志，或查看 `/data/neo-enabler/neo.log`。`edition:` 记录版本、可选分辨率数量和选择情况，`binary:` 在读取成功时记录程序大小与指纹。日志无法单独证明实际渲染分辨率。
+- 覆盖中文 XML 包后可点“更新补丁”。同步会重新合并丢失的 NeoEnabler 条目，同版本、同执行文件且内容一致的普通补丁保留中文名称和开关。
+- 在 8765 面板保存补丁时，同步该游戏在 `videoout_120hz` 中的标记。取消最后一项需要 120 Hz 的补丁时，只清理由本分支创建的标记。手动设置可在 23900 面板管理。
+
+## NeoEnabler
 
 <p align="center"><img src="assets/icon0.png" width="128" alt="NeoEnabler"></p>
 
@@ -151,8 +162,8 @@ Every game needs its patch from `xml/` to work in PS4 Pro mode. NeoEnabler insta
 
 Every NeoEnabler entry carries `NeoRequires="pro"` or `NeoRequires="pro,8gib"`, which tells the manager what the
 game needs at launch. `NeoRequires="120hz"` (alone or with the others, for example `pro,120hz`) marks an entry that
-runs the game at 120 fps: starting a game that has it enabled turns on the 120 Hz video output, and closing the game
-turns it off again (unless you had turned it on yourself in Advanced). Entries without the attribute are also
+runs the game at 120 fps. This fork updates the per-game 120 Hz whitelist when saving patch choices.
+Entries without the attribute are also
 recognised when "120 FPS" or "120 Hz" is in their name. ps-patch-system ignores this attribute.
 
 Supported games, resolutions and notes: [docs/GAMES.md](docs/GAMES.md).

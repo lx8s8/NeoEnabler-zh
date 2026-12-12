@@ -7,8 +7,8 @@
 
 typedef struct {
     size_t start, end;          /* byte range of the whole block, '<' to after "</Metadata>" */
-    const char *title, *name, *ver, *elf;
-    size_t title_len, name_len, ver_len, elf_len;
+    const char *title, *name, *ver, *elf, *requires;
+    size_t title_len, name_len, ver_len, elf_len, requires_len;
 } xm_block;
 
 static const char *xm_find(const char *s, size_t n, const char *pat) {
@@ -64,6 +64,7 @@ static int xm_next(const char *buf, size_t len, size_t pos, xm_block *b) {
         b->name = xm_attr(p, t, "Name", &b->name_len);
         b->ver = xm_attr(p, t, "AppVer", &b->ver_len);
         b->elf = xm_attr(p, t, "AppElf", &b->elf_len);
+        b->requires = xm_attr(p, t, "NeoRequires", &b->requires_len);
         return 1;
     }
     return 0;
@@ -86,6 +87,19 @@ static int xm_same_target(const xm_block *a, const xm_block *b) {
     return 1;
 }
 
+/* Only the complete original title in a bilingual "中文 (Original)" suffix
+   qualifies. A parenthesized edition or a partial title is not a match. */
+static int xm_bilingual_title(const char *title, size_t len, const char *original, size_t n) {
+    if (!title || !original || !n || len <= n + 3 || title[len - 1] != ')') return 0;
+    size_t prefix = len - n - 3;
+    if (memcmp(title + prefix, " (", 2)) return 0;
+    for (size_t i = 0; i < n; i++)
+        if (tolower((unsigned char)title[prefix + 2 + i]) != tolower((unsigned char)original[i])) return 0;
+    for (size_t i = 0; i < prefix; i++)
+        if ((unsigned char)title[i] >= 0x80) return 1;
+    return 0;
+}
+
 /* Title of the first entry, compared case-insensitively and without surrounding spaces. */
 static int xm_title_is(const char *buf, size_t len, const char *title, size_t title_len) {
     xm_block b;
@@ -95,7 +109,8 @@ static int xm_title_is(const char *buf, size_t len, const char *title, size_t ti
     while (n && isspace((unsigned char)t[n - 1])) n--;
     while (title_len && isspace((unsigned char)*title)) { title++; title_len--; }
     while (title_len && isspace((unsigned char)title[title_len - 1])) title_len--;
-    if (n != title_len || !n) return 0;
+    if (n != title_len) return xm_bilingual_title(title, title_len, t, n);
+    if (!n) return 0;
     for (size_t i = 0; i < n; i++)
         if (tolower((unsigned char)t[i]) != tolower((unsigned char)title[i])) return 0;
     return 1;
@@ -131,6 +146,13 @@ static int xm_same_lines(const char *a, size_t al, const char *b, size_t bl) {
     }
 }
 
+/* Preserve the translated hash for identical ordinary entries. Neo-specific
+   entries still need the upstream requirements and collection naming. */
+static int xm_keep_translation(const xm_block *local, const xm_block *remote) {
+    return !local->requires_len && !remote->requires_len &&
+           xm_bilingual_title(local->title, local->title_len, remote->title, remote->title_len);
+}
+
 /* Called for an entry of the target renamed to one of ours: its old and new opening tags. */
 typedef void (*xm_rename_fn)(void *ctx, const char *old_tag, size_t old_len, const char *new_tag, size_t new_len);
 
@@ -162,6 +184,8 @@ static int xm_merge_ex(const char *target, size_t target_len, const char *ours, 
         for (size_t tp = 0; xm_next(buf, len, tp, &tb); tp = tb.end) {
             if (!tb.name || !xm_same(tb.name, tb.name_len, ob.name, ob.name_len) || !xm_same_target(&tb, &ob)) continue;
             found = 1;
+            if (xm_keep_translation(&tb, &ob) &&
+                xm_same_lines(buf + tb.start, tb.end - tb.start, text, text_len)) break;
             if (!xm_same(buf + tb.start, tb.end - tb.start, text, text_len)) {
                 if (xm_splice(&buf, &len, tb.start, tb.end - tb.start, text, text_len)) { free(buf); return -1; }
                 (*replaced)++;
@@ -172,6 +196,10 @@ static int xm_merge_ex(const char *target, size_t target_len, const char *ours, 
         for (size_t tp = 0; xm_next(buf, len, tp, &tb); tp = tb.end) {
             if (!tb.name || !xm_same_target(&tb, &ob) ||
                 !xm_same_lines(buf + tb.start, tb.end - tb.start, text, text_len)) continue;
+            if (xm_keep_translation(&tb, &ob)) {
+                found = 1;
+                break;
+            }
             /* an entry that already carries another of our names keeps it */
             int ours_name = 0; xm_block x;
             for (size_t xp = 0; !ours_name && xm_next(ours, ours_len, xp, &x); xp = x.end)
