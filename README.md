@@ -2,6 +2,8 @@
 
 本分支基于 [gasb07/NeoEnabler](https://github.com/gasb07/NeoEnabler)，配合 [ps-patch-system-zh](https://github.com/lx8s8/ps-patch-system-zh) 使用。下方英文说明和截图来自上游，中文游戏页与按游戏保存的 120 Hz 设置需要使用本分支构建的版本。
 
+登录 GitHub，打开 [中文分支构建记录](https://github.com/lx8s8/NeoEnabler-zh/actions/workflows/build.yml)，选择最近一次成功的 `main` 构建，从 **Artifacts** 下载 `neo-manager`。解压后的 `neo-manager.elf` 对应本分支，面板版本号带有 `-zh`。下方英文说明中的下载链接和 `neoenabler.json` 指向上游版本。
+
 - 在 8765 面板按游戏 ID 搜索。版本不匹配时，游戏卡片会显示本机版本和补丁支持的版本。没有对应 XML 或 NeoEnabler 条目的游戏归入“其他已安装游戏”。
 - 《血源诅咒》`CUSA03023` 保留原版 `01.09` 配置。整合版 `01.10` 或 `1.10` 可在“更新补丁”后看到四个默认关闭的实验分辨率选项。它们沿用 1.09 的配置，尚未实机验证，可能与 MOD 冲突。出现闪退或画面异常时请关闭实验选项。
 - 《尼尔：机械纪元》`CUSA06592` 可识别系统显示 1.00、整合包标注 1.04 的情况。目前上游仅有 1.06 和 1.07 的分辨率配置，面板会提示版本不匹配。在有对应 1.04 配置前，该整合版没有可用的分辨率开关。

@@ -10,6 +10,8 @@ permissions:
 
 jobs:
   update:
+    # A fork's builds may differ from the upstream release. Do not rewrite its index on a timer.
+    if: github.repository == 'gasb07/NeoEnabler' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
