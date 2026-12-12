@@ -10,8 +10,8 @@ permissions:
 
 jobs:
   update:
-    # A fork's builds may differ from the upstream release. Do not rewrite its index on a timer.
-    if: github.repository == 'gasb07/NeoEnabler' || github.event_name == 'workflow_dispatch'
+    # The Chinese fork maintains its own release index. Never overwrite it with upstream assets.
+    if: github.repository == 'gasb07/NeoEnabler'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

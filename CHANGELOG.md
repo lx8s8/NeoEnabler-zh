@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0-zh.2
+
+- 下载 `neo-manager-zh.zip` 获取中文版程序与校验文件，也可直接下载 `neo-manager.elf`。
+- 汉化游戏列表、补丁说明和 CPU/GPU 控制页，支持中文及原文搜索。
+- 配合 ps-patch-system-zh 按游戏同步 120 Hz 选项。补丁 XML 由补丁系统单独管理，更新程序无需覆盖 XML。
+- 《血源诅咒》1.10 整合版提供四档实验选项。《尼尔：机械纪元》港版 1.04 可识别版本，暂不提供分辨率补丁。
+- [查看中文游戏表](https://github.com/lx8s8/NeoEnabler-zh/blob/v0.8.0-zh.2/docs/GAMES-zh.md)
+
 ## 0.8.0
 
 - Experimental 8GB Mode for firmware 13.00 contributed by [arthurprogramming](https://github.com/arthurprogramming)
