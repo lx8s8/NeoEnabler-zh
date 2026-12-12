@@ -21,12 +21,13 @@ document.addEventListener('DOMContentLoaded', function () {
         }).then(function (html) {
             // Replace this document without creating a POST navigation/history entry.
             clearInterval(window.neoGpuTimer);
+            clearInterval(window.neoCpuTimer);
             document.open();
             document.write(html);
             document.close();
         }).catch(function () {
             pending = false;
-            alert('Request interrupted. Check the current status before trying again.');
+            alert('请求中断，请检查当前状态后重试。');
         });
     });
     // Searches ignore case and accents. The game search filters the cards by name or title ID; the patch search
@@ -100,7 +101,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }).catch(function (error) {
             box.checked = !wanted;
-            alert(error.message || 'Request interrupted. Check the current status before trying again.');
+            alert(error.message || '请求中断，请检查当前状态后重试。');
         }).then(function () {
             box.disabled = false;
         });
@@ -131,7 +132,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }).then(function (text) {
                 alert(text);
             }).catch(function () {
-                alert('Request interrupted. Check the console before trying again.');
+                alert('请求中断，请检查主机状态后重试。');
             }).then(function () {
                 play.disabled = false;
             });

@@ -322,7 +322,7 @@ int main(int argc, char **argv) {
     patch_sync(&r);
     puts(r.message);
     assert(r.files_updated == 0 && r.files_created == 0 && r.files_unchanged == 2 + total_ids && r.errors == 0);
-    assert(!r.backup_dir[0] && !strstr(r.message, "Backup"));
+    assert(!r.backup_dir[0] && !strstr(r.message, "备份目录"));
     assert(backups() == PS_MAX_BACKUPS);
     for (int i = 0; i < 2; i++) { s = get(test_dir, names[i], &n); assert(n == before_len[i] && !memcmp(s, before[i], n)); free(s); free(before[i]); }
 
@@ -331,7 +331,7 @@ int main(int argc, char **argv) {
     fail_listing = 1;
     patch_sync(&r);
     puts(r.message);
-    assert(strstr(r.message, "download failed") && !r.games);
+    assert(strstr(r.message, "下载失败") && !r.games);
     s = get(test_dir, names[0], &n); assert(n == orig_len[0] && !memcmp(s, orig[0], n)); free(s);
 
     /* One file fails: counted as an error, the rest still merged. */
@@ -339,7 +339,7 @@ int main(int argc, char **argv) {
     fail_file = repo[repo_count > 1 ? 1 : 0].name;
     patch_sync(&r);
     puts(r.message);
-    assert(r.errors == 1 && strstr(r.message, "errors in log"));
+    assert(r.errors == 1 && strstr(r.message, "部分操作失败，请查看日志"));
     assert(r.games == repo_count - 1);
     if (repo_count > 1) assert(r.files_updated == 1);
     assert(backups() <= PS_MAX_BACKUPS);
@@ -368,7 +368,7 @@ int main(int argc, char **argv) {
     put("!_settings.xml", settings);
     patch_sync(&r);
     puts(r.message);
-    assert(r.renamed == 1 && r.settings_moved == 1 && strstr(r.message, "renamed"));
+    assert(r.renamed == 1 && r.settings_moved == 1 && strstr(r.message, "已更新同内容补丁的名称"));
     s = get(test_dir, "CUSA90005.xml", &n);
     assert(!strstr(s, "dev name") && count_of(s, n, "<Metadata") == count_of(g->xml, g->len, "<Metadata"));
     free(s);

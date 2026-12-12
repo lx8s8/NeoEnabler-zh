@@ -40,7 +40,7 @@ static int cpu_fail_core=-1,cpu_fail_errno;  /* where the last backend write fai
 static int cpu_restore_inexact;              /* cores the last restore could not put back to the exact pstate */
 static unsigned cpu_last_core[CPU_CORES];    /* live clock (+8) per core from the last read */
 static unsigned cpu_last_pstate[CPU_CORES];  /* pstate index (+4) per core from the last read, CPU_PSTATE_NONE = not reported */
-static cpu_control cpu={.target=CPU_DEFAULT_MHZ,.message="CPU boost disabled"};
+static cpu_control cpu={.target=CPU_DEFAULT_MHZ,.message="CPU 加速已关闭"};
 #ifdef NEO_CPU_TEST
 static inline void cpu_sleep_ms(unsigned ms){(void)ms;}
 #endif
@@ -155,11 +155,11 @@ static inline int cpu_restore(void){
  cpu.actions++;
  if(cpu_backend_restore()){
   cpu.blocked=1;cpu.restore_pending=1;
-  snprintf(cpu.message,sizeof cpu.message,"Clock restoration failed (core %d, errno %d). Retry Disable before enabling boost.",cpu_fail_core,cpu_fail_errno);return -3;
+  snprintf(cpu.message,sizeof cpu.message,"恢复频率失败（核心 %d，错误码 %d）。请先再次点击“关闭加速”。",cpu_fail_core,cpu_fail_errno);return -3;
  }
  cpu.baseline_valid=0;cpu.applied=0;cpu.owner_pid=0;cpu.restore_pending=0;cpu.blocked=0;
  cpu_sleep_ms(100);cpu_refresh();
- snprintf(cpu.message,sizeof cpu.message,"CPU boost disabled");
+ snprintf(cpu.message,sizeof cpu.message,"CPU 加速已关闭");
  return 0;
 }
 static inline void cpu_owner_changed(int pid){
@@ -172,19 +172,19 @@ static inline void cpu_owner_changed(int pid){
 }
 static inline int cpu_poll(int pid){
  if(!cpu_backend_supported()){
-  cpu.reading_valid=0;snprintf(cpu.message,sizeof cpu.message,"CPU clock control unavailable");return -1;
+  cpu.reading_valid=0;snprintf(cpu.message,sizeof cpu.message,"CPU 频率控制不可用");return -1;
  }
  cpu_owner_changed(pid);
  if(cpu.restore_pending)return -3;
  if(cpu.blocked)return -2;
  if(cpu_refresh()){
   cpu.reset_samples=0;
-  snprintf(cpu.message,sizeof cpu.message,"SMU clock query failed; no new clock request sent");return -1;
+  snprintf(cpu.message,sizeof cpu.message,"读取 SMU 频率失败，未发送新的调频请求。");return -1;
  }
- if(!cpu.enabled){snprintf(cpu.message,sizeof cpu.message,"CPU boost disabled");return 0;}
+ if(!cpu.enabled){snprintf(cpu.message,sizeof cpu.message,"CPU 加速已关闭");return 0;}
  if(pid<=0){
   cpu.reset_samples=0;
-  snprintf(cpu.message,sizeof cpu.message,pid<0?"Game detection unavailable; waiting":"Enabled; waiting for a PS4 game");return 1;
+  snprintf(cpu.message,sizeof cpu.message,pid<0?"暂时无法检测游戏，正在等待。":"已开启，等待 PS4 游戏启动。");return 1;
  }
  /* After boost is applied every core should read pstate 0. A core the system has lowered again is put back after
   * CPU_RESET_POLLS polls. At most CPU_MAX_RECOVERIES automatic recoveries per game/manual enable; never retry a
@@ -196,7 +196,7 @@ static inline int cpu_poll(int pid){
    cpu.reset_samples=0;
    if(cpu.recoveries>=CPU_MAX_RECOVERIES){
     cpu.blocked=1;
-    snprintf(cpu.message,sizeof cpu.message,"Repeated clock resets; automatic recovery stopped. Check game/system state before retrying Enable.");
+    snprintf(cpu.message,sizeof cpu.message,"频率反复重置，已停止自动恢复。请检查游戏和系统状态后再开启加速。");
     return -2;
    }
    cpu.recoveries++;cpu.applied=0;
@@ -214,14 +214,14 @@ static inline int cpu_poll(int pid){
   if(cpu_backend_set(cpu.target)){
    int fcore=cpu_fail_core,ferr=cpu_fail_errno;
    int restored=cpu_restore();cpu.blocked=1;
-   if(!restored)snprintf(cpu.message,sizeof cpu.message,"Boost request refused by the driver (core %d, errno %d); previous clock kept. Retry Enable.",fcore,ferr);
+   if(!restored)snprintf(cpu.message,sizeof cpu.message,"驱动拒绝加速请求（核心 %d，错误码 %d）。已保留原频率，可重试。",fcore,ferr);
    return restored?-3:-2;
   }
   cpu.applied=1;slow=cpu_settle();
  }
- if(!cpu.reading_valid)snprintf(cpu.message,sizeof cpu.message,"Boost requested; SMU reading unavailable");
- else if(slow)snprintf(cpu.message,sizeof cpu.message,"Boost requested; %u core(s) not at the fastest state yet (slowest %u MHz)",slow,cpu.actual);
- else snprintf(cpu.message,sizeof cpu.message,"All cores held at the fastest state (slowest %u MHz)",cpu.actual);
+ if(!cpu.reading_valid)snprintf(cpu.message,sizeof cpu.message,"已请求加速，暂时无法读取 SMU 频率。");
+ else if(slow)snprintf(cpu.message,sizeof cpu.message,"已请求加速，仍有 %u 个核心未达到最高性能状态，最低频率为 %u MHz。",slow,cpu.actual);
+ else snprintf(cpu.message,sizeof cpu.message,"所有核心均处于最高性能状态，最低频率为 %u MHz。",cpu.actual);
  return 0;
 }
 static inline int cpu_request(int enable,unsigned mhz,int pid){
@@ -233,13 +233,13 @@ static inline int cpu_request(int enable,unsigned mhz,int pid){
    /* The driver refused the restore twice. Keep the manager usable (Quit, Enable) instead of failing forever;
     * the clocks go back to normal on their own at the next game launch. */
    cpu.baseline_valid=0;cpu.applied=0;cpu.owner_pid=0;cpu.restore_pending=0;cpu.blocked=0;
-   snprintf(cpu.message,sizeof cpu.message,"Could not restore the CPU clock (core %d, errno %d); boost state cleared. The clock returns to normal at the next game launch.",cpu_fail_core,cpu_fail_errno);
+   snprintf(cpu.message,sizeof cpu.message,"CPU 频率恢复失败（核心 %d，错误码 %d）。加速状态已清除，下次启动游戏时恢复正常。",cpu_fail_core,cpu_fail_errno);
    return 0;
   }
-  if(!rc)snprintf(cpu.message,sizeof cpu.message,"CPU boost disabled");
+  if(!rc)snprintf(cpu.message,sizeof cpu.message,"CPU 加速已关闭");
   return rc;
  }
- if(cpu.restore_pending){snprintf(cpu.message,sizeof cpu.message,"Retry Disable to restore the previous clock first");return -3;}
+ if(cpu.restore_pending){snprintf(cpu.message,sizeof cpu.message,"请先再次点击“关闭加速”以恢复原频率。");return -3;}
  cpu.enabled=1;cpu.target=mhz;cpu.blocked=0;cpu.applied=0;cpu.reset_samples=0;cpu.recoveries=0;cpu.stable_samples=0;
  return cpu_poll(pid);
 }

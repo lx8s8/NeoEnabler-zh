@@ -7,6 +7,7 @@
 #include <unistd.h>
 #include <sys/stat.h>
 #include "game_patches.h"
+#include "patch_text_zh.h"
 
 #ifndef APPMETA_DIR
 #define APPMETA_DIR "/system_data/priv/appmeta"
@@ -214,10 +215,12 @@ static gp_patch *game_patches(const char *tid, const char *ver, int *n) {
 /* A package label supplied by the owner is separate from the version the
    patch system actually reads. Do not change the lookup key or the hash. */
 static const char *game_edition_note(const char *tid, const char *version) {
+    if (!strcmp(tid, ZH_NIER) && (!strcmp(version, "01.04") || !strcmp(version, "1.04")))
+        return "当前按 1.04 匹配补丁。1.06 和 1.07 的分辨率选项不适用于此版本。";
     if (!strcmp(tid, ZH_NIER) && (!strcmp(version, "01.00") || !strcmp(version, "1.00")))
         return "港版整合包标注 1.04，系统显示 1.00。需核对港版 1.04 游戏程序。";
     if (!strcmp(tid, ZH_BLOODBORNE) && (!strcmp(version, "01.10") || !strcmp(version, "1.10")))
-        return "1.10 实验选项沿用 1.09 配置，实际分辨率和 MOD 兼容性待验证。";
+        return "1.10 实验选项沿用 1.09 配置。四档已在一份整合版上测试，其他 MOD 组合仍需验证。";
     return NULL;
 }
 
@@ -350,11 +353,11 @@ static int game_save_settings(const char *tid, const gp_patch *patches, int coun
    exploit). Returns 0, or -1 with a reason in msg. */
 static int game_set_patch(const char *tid, const char *hash, int on, int memory_ok, char *msg, size_t cap) {
     char name[128], ver[16];
-    if (!game_tid(tid) || game_info(tid, name, sizeof name, ver, sizeof ver)) { snprintf(msg, cap, "Unknown game"); return -1; }
+    if (!game_tid(tid) || game_info(tid, name, sizeof name, ver, sizeof ver)) { snprintf(msg, cap, "无法识别游戏"); return -1; }
     int n; gp_patch *p = game_patches(tid, ver, &n), *hit = NULL;
     for (int i = 0; i < n; i++) if (!strcmp(p[i].hash, hash)) hit = &p[i];
-    if (!hit) { free(p); snprintf(msg, cap, "This patch is not available for %s %s", tid, ver); return -1; }
-    if (on && hit->needs_8gib && !memory_ok) { free(p); snprintf(msg, cap, "This patch needs 8GB Mode: firmware 13.20 or 13.60 (10.01, 12.02, 12.20, 12.70 and 13.00 experimental) with the validated no-HV launch hook installed"); return -1; }
+    if (!hit) { free(p); snprintf(msg, cap, "此补丁不适用于 %s 的 %s 版本。", tid, ver); return -1; }
+    if (on && hit->needs_8gib && !memory_ok) { free(p); snprintf(msg, cap, "此补丁需要 8 GiB 模式。当前固件或启动环境不支持该模式，未开启补丁。"); return -1; }
     size_t sl, ol; char *s = settings_read(&sl), *out = NULL;
     int rc = gp_setting_set(s, sl, hash, on, &out, &ol), others = 0, fps_off = 0, k = (int)(hit - p), main_i = gp_main_entry(p, n, k);
     char extra[640] = "";
@@ -389,10 +392,10 @@ static int game_set_patch(const char *tid, const char *hash, int on, int memory_
                 if (i != pick && p[i].resolution && gp_main_elf(&p[i]) && gp_setting(out, ol, p[i].hash) == 1)
                     rc = game_flip(&out, &ol, tid, &p[i], 0, "replaced by an 8GB Mode eboot.bin resolution");
             if (!rc && !(rc = game_flip(&out, &ol, tid, &p[pick], 1, upgrade ? "8GB Mode is set when eboot.bin starts" : "the collection starts in eboot.bin"))) {
-                if (upgrade) snprintf(extra, sizeof extra, ". %s needs 8GB Mode from the start of the collection, so %s was enabled instead",
-                                      hit->title, p[pick].name);
-                else snprintf(extra, sizeof extra, ". A PS4 Pro patch for %s is required for %s, so %s was enabled too",
-                              p[pick].title, hit->title, p[pick].name);
+                if (upgrade) snprintf(extra, sizeof extra, "。%s 需要合集启动时就启用 8 GiB 模式，已改为开启 %s。",
+                                      hit->title, zh_patch_text(p[pick].name));
+                else snprintf(extra, sizeof extra, "。%s 的 Pro 模式补丁是 %s 的前置条件，已同时开启 %s。",
+                              p[pick].title, hit->title, zh_patch_text(p[pick].name));
             }
         }
     }
@@ -406,17 +409,17 @@ static int game_set_patch(const char *tid, const char *hash, int on, int memory_
                 seen = gp_main_entry(p, n, j) >= 0 && !strcmp(p[j].title, p[i].title) && gp_setting(s, sl, p[j].hash) == 1;
             if (seen) continue;
             size_t at = strlen(extra);
-            if (!dropped++) snprintf(extra + at, sizeof extra - at, ". A PS4 Pro patch for %s is required for %s",
+            if (!dropped++) snprintf(extra + at, sizeof extra - at, "。%s 的 Pro 模式补丁是下列游戏的前置条件，已联动关闭 %s",
                                      hit->title, p[i].title);
-            else snprintf(extra + at, sizeof extra - at, " and %s", p[i].title);
+            else snprintf(extra + at, sizeof extra - at, "、%s", p[i].title);
         }
     }
-    if (rc == -2) snprintf(msg, cap, "%s: %s not enabled. A PS4 Pro patch for %s is required for %s, and none can be enabled",
-                           tid, hit->name, p[main_i].title, hit->title);
-    else if (rc) snprintf(msg, cap, "The patch system settings file is malformed; nothing changed");
+    if (rc == -2) snprintf(msg, cap, "%s 未开启 %s。未找到 %s 可用的 Pro 模式补丁，%s 依赖该补丁。",
+                           tid, zh_patch_text(hit->name), p[main_i].title, hit->title);
+    else if (rc) snprintf(msg, cap, "补丁设置文件格式错误，未保存更改。");
     else if (game_save_settings(tid, p, n, out, ol, msg, cap)) rc = -1;
-    else snprintf(msg, cap, "%s: %s %s%s%s", tid, hit->name, on ? "enabled" : "disabled",
-                  others ? "; the other resolution was disabled" : fps_off ? "; the other frame rate entry was disabled" : "", extra);
+    else snprintf(msg, cap, "%s %s %s%s%s", tid, zh_patch_text(hit->name), on ? "已开启" : "已关闭",
+                  others ? "，已关闭其他分辨率选项" : fps_off ? "，已关闭其他帧率选项" : "", extra);
     log_line("patches: %s", msg);
     free(out); free(s); free(p);
     return rc ? -1 : 0;

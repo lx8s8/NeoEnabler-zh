@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
+require('./panel_zh_test.js');
 const listeners = {};
 const calls = [];
 const document = {

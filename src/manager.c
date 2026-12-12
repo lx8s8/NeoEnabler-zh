@@ -38,7 +38,7 @@ static void log_line(const char *fmt, ...);
 #include "log_mirror.h"
 
 #define PORT 8765
-#define VERSION "NeoEnabler 0.8.0-zh"
+#define VERSION "NeoEnabler 0.8.0-zh.2"
 typedef struct {
     uint32_t app_id; uint64_t unknown1; char title_id[10]; uint32_t apptype; char unknown2[8];
     uint32_t attribute; /* param.sfo ATTRIBUTE as launched, including the hook change */
@@ -194,7 +194,7 @@ static int write_file(const char *path, const void *data, size_t size) {
 #include "patch_sync.h"
 #include "games.h"
 #include "module_patches.h"
-static char patches_message[256] = "Not checked yet";
+static char patches_message[512] = "尚未检查补丁更新";
 
 #define SETTINGS_PATH "/data/neo-settings"
 
@@ -375,21 +375,21 @@ static int games_text(char *out, size_t cap, int html) {
                     }
                     if (html) html_escape(name, esc, sizeof(esc)); else snprintf(esc, sizeof(esc), "%s", name);
                     games++;
-                    char memory[80]="DMEM query unavailable";int dmib[24];size_t dc=23,bytes=8;uint64_t dmem=0;
+                    char memory[80]="无法读取显存分配";int dmib[24];size_t dc=23,bytes=8;uint64_t dmem=0;
                     if(!sysctlnametomib("kern.app.dmem_size_pid",dmib,&dc)&&dc<=23){
                         dmib[dc++]=ki->ki_pid;
                         if(!sysctl(dmib,(unsigned)dc,&dmem,&bytes,NULL,0)&&bytes==8)
                             snprintf(memory,sizeof memory,"DMEM: %llu MiB",(unsigned long long)(dmem>>20));
                     }
                     len += snprintf(out + len, cap - len, html ? "<li><b>%s</b> (%.9s): %s; %s</li>" : "%s (%.9s): %s; %s\n",
-                                    esc[0] ? esc : "Unknown game", info.title_id, neo ? "PS4 Pro (NEO)" : "PS4 base",memory);
+                                    esc[0] ? esc : "未知游戏", info.title_id, neo ? "PS4 Pro (NEO)" : "PS4 标准模式",memory);
                 }
             }
         }
         off += (size_t)ki->ki_structsize;
     }
     free(buf);
-    if (!games) snprintf(out, cap, html ? "<li>No PS4 game running</li>" : "No PS4 game running\n");
+    if (!games) snprintf(out, cap, html ? "<li>当前没有运行中的 PS4 游戏</li>" : "No PS4 game running\n");
     return games;
 }
 
@@ -436,24 +436,24 @@ static void *play_thread(void *arg) {
 /* Starts an installed game for the signed-in user. Refused while a game is open or another start is running. */
 static int play_start(const char *tid, char *msg, size_t cap) {
     char open[10], name[128];
-    if (!game_tid(tid)) { snprintf(msg, cap, "Unknown game"); return -1; }
+    if (!game_tid(tid)) { snprintf(msg, cap, "未知游戏"); return -1; }
     game_name(tid, name, sizeof name);
     if (!name[0]) snprintf(name, sizeof name, "%s", tid);
-    if (play.busy) { snprintf(msg, cap, "%s is already starting", play.tid); return -1; }
+    if (play.busy) { snprintf(msg, cap, "%s 正在启动，请稍候。", play.tid); return -1; }
     if (open_game(open)) {
         char other[128];
         game_name(open, other, sizeof other);
-        if (!strcmp(open, tid)) snprintf(msg, cap, "%s is already open", name);
-        else snprintf(msg, cap, "Close %s before starting %s", other[0] ? other : open, name);
+        if (!strcmp(open, tid)) snprintf(msg, cap, "%s 已在运行。", name);
+        else snprintf(msg, cap, "请先关闭 %s，再启动 %s。", other[0] ? other : open, name);
         return -1;
     }
     snprintf(play.tid, sizeof play.tid, "%s", tid);
     play.busy = 1; play.done = 0;
     pthread_t th;
-    if (pthread_create(&th, NULL, play_thread, NULL)) { play.busy = 0; snprintf(msg, cap, "%s could not be started", name); return -1; }
+    if (pthread_create(&th, NULL, play_thread, NULL)) { play.busy = 0; snprintf(msg, cap, "无法启动 %s。", name); return -1; }
     pthread_detach(th);
     log_line("play: starting %s (%s)", tid, name);
-    snprintf(msg, cap, "Starting %s", name);
+    snprintf(msg, cap, "正在启动 %s…", name);
     return 0;
 }
 
@@ -463,8 +463,8 @@ static void play_tick(void) {
     log_line("play: %s: launch 0x%08x", play.tid, (unsigned)play.rc);
     if (play.rc < 0) {
         char note[200];
-        snprintf(note, sizeof note, play.rc == -1 ? "%s could not be started: no user is signed in"
-                                                  : "%s could not be started (0x%08x)", play.tid, (unsigned)play.rc);
+        snprintf(note, sizeof note, play.rc == -1 ? "无法启动 %s，请先登录用户。"
+                                                  : "无法启动 %s（错误码 0x%08x）。", play.tid, (unsigned)play.rc);
         notify(note);
     }
 }
@@ -514,7 +514,7 @@ static int clocks_restore(void) {
     int pid = gpu_game_pid(); int g = gpu_request(0, gpu.target, pid);
     int c = cpu_request(0, cpu.target, pid);
     if (c) c = cpu_request(0, cpu.target, pid);   /* the second try gives up cleanly: a stuck CPU restore never blocks Quit */
-    if (cpu.baseline_valid == 0 && cpu.message[0] && strstr(cpu.message, "Could not restore")) log_line("CPU: %s", cpu.message);
+    if (cpu.baseline_valid == 0 && cpu.message[0] && strstr(cpu.message, "CPU 频率恢复失败")) log_line("CPU: %s", cpu.message);
     return g || c;
 }
 
@@ -623,10 +623,22 @@ static const char page_head[] =
 /* v4 hook still in ShellCore (forces NEO regardless of this manager's hook). */
 static int v4_active(const shell_t *s) { return s->pid > 0 && s->frame && v4_state(s->pid, s->frame) == V4_PRESENT; }
 
+static const char *panel_state(int st) {
+    switch (st) {
+    case HOOK_ON: return "已启用";
+    case HOOK_OFF: return "已关闭";
+    case HOOK_OLD: return "旧版 NeoEnabler 仍在运行";
+    case HOOK_NO_PATCH_SYSTEM: return "尚未加载 ps-patch-system";
+    case HOOK_BAD_CAVE: return "启动环境异常";
+    case HOOK_UNSUPPORTED_FW: return "不支持此固件或系统版本";
+    default: return "无法获取游戏信息";
+    }
+}
+
 static void page_header(sbuf *b, const char *active) {
     uint32_t fw_raw = fw_raw_version();
-    sb_printf(b, "%s<header><div class=brand><div class=mark>N</div><h1>NeoEnabler-zh <small>FW %x.%02x</small></h1></div>"
-              "<nav aria-label='Pages'><a href=/%s>游戏</a>%s%s%s%s%s%s</nav>"
+    sb_printf(b, "%s<header><div class=brand><div class=mark>N</div><h1>NeoEnabler-zh <small>固件 %x.%02x</small></h1></div>"
+              "<nav aria-label='页面导航'><a href=/%s>游戏</a>%s%s%s%s%s%s</nav>"
               "<form method=post><button class=danger formaction=/quit>退出</button></form></header>",
               page_head, (fw_raw >> 24) & 0xff, (fw_raw >> 16) & 0xff,
               !strcmp(active, "games") ? " aria-current=page" : "",
@@ -645,7 +657,7 @@ static void page_status(sbuf *b, int legacy) {
     if (st == HOOK_OFF && v4_active(&s)) st = HOOK_ON;
     mb_snapshot memory; memory_check(&memory);
     char running[1024]; games_text(running, sizeof(running), 1);
-    char patches_esc[768]; html_escape(patches_message, patches_esc, sizeof(patches_esc));
+    char patches_esc[1536]; html_escape(patches_message, patches_esc, sizeof(patches_esc));
     sb_printf(b, "<aside>"
               "<div class=card><h2>运行状态</h2>"
               "<div>PS4 Pro 模式 <span class='state %s'>%s</span></div>"
@@ -668,7 +680,7 @@ static void page_status(sbuf *b, int legacy) {
               "<button formaction=/advanced/memory%s>%s</button></form></div>"
               "<small style='text-align:center'>" VERSION "</small></aside>",
               st == HOOK_ON && running_pro == 1 ? "on" : "off",
-              st != HOOK_ON ? state_text(st) : running_pro == 1 ? "已启用" : running_pro == 0 ? "已关闭" : "就绪",
+              st != HOOK_ON ? panel_state(st) : running_pro == 1 ? "已启用" : running_pro == 0 ? "已关闭" : "就绪",
               memory.state == MB_8GIB ? "on" : "off",
               memory.state == MB_8GIB ? "已启用" : !fw_raw_version() ? "固件版本未知" : !memory_supported() ? "不支持" : !mem_ok ? "不可用" : "就绪",
               running, patches_esc, hid, hid,
@@ -751,7 +763,7 @@ static const char legacy_head[] =
 
 static void legacy_header(sbuf *b, const char *msg) {
     uint32_t fw_raw = fw_raw_version();
-    sb_printf(b, "%s<header><h1>NeoEnabler-zh <small>FW %x.%02x</small></h1><a href=/legacy><button type=button>游戏</button></a>"
+    sb_printf(b, "%s<header><h1>NeoEnabler-zh <small>固件 %x.%02x</small></h1><a href=/legacy><button type=button>游戏</button></a>"
               "<form method=post action=/quit style='display:inline'><button class=danger>退出</button></form></header><main>",
               legacy_head, (fw_raw >> 24) & 0xff, (fw_raw >> 16) & 0xff);
     if (msg && msg[0]) { sb_printf(b, "<p class=msg>"); sb_esc(b, msg); sb_printf(b, "</p>"); }
@@ -824,7 +836,7 @@ static void serve_legacy(int fd, const char *msg, const char *q) {
     page_status(&b, 1);
     sb_printf(&b, "</main></body></html>");
     if (b.p) reply_bytes(fd, "200 OK", "text/html; charset=utf-8", "no-store", b.p, b.n);
-    else reply(fd, "500 Internal Server Error", "text/plain", "out of memory\n");
+    else reply(fd, "500 Internal Server Error", "text/plain; charset=utf-8", "内存不足\n");
     free(b.p);
 }
 
@@ -855,8 +867,9 @@ static void serve_legacy_patches(int fd, const char *tid, const char *q, const c
     sb_printf(&b, "' placeholder='搜索补丁'> <button>搜索</button></form><div style='margin-top:14px'>");
     for (int k = 0; k < x->count; k++) {
         const gp_patch *p = &x->patches[k];
-        char text[2048];
-        snprintf(text, sizeof text, "%s %s %s", p->name, p->author, p->note);
+        char text[3072];
+        snprintf(text, sizeof text, "%s %s %s %s %s", p->name, p->author, p->note,
+                 zh_patch_text(p->name), zh_patch_text(p->note));
         if (!words_match(text, q)) continue;
         shown++;
         int on = gp_setting(settings, sl, p->hash) == 1, blocked = p->needs_8gib && !mem_ok && !on;
@@ -867,19 +880,19 @@ static void serve_legacy_patches(int fd, const char *tid, const char *q, const c
         sb_printf(&b, "'><label>");
         if (p->author[0]) { sb_printf(&b, "<span class=author>"); sb_esc(&b, p->author); sb_printf(&b, "</span>"); }
         sb_printf(&b, "<input type=checkbox onclick='this.form.submit()'%s%s><b>", on ? " checked" : "", blocked ? " disabled" : "");
-        sb_esc(&b, p->name);
+        sb_esc(&b, zh_patch_text(p->name));
         sb_printf(&b, "</b>%s", p->needs_8gib ? "<span class=tag>8 GiB 模式</span>" : "");
         if (p->needs_120hz) sb_printf(&b, "<span class=tag>120 Hz</span>");
         int main_i = gp_main_entry(x->patches, x->count, k);
         if (main_i >= 0) { sb_printf(&b, "<span class=tag>需要先启用 "); sb_esc(&b, x->patches[main_i].title); sb_printf(&b, " 的分辨率补丁</span>"); }
-        if (p->note[0]) { sb_printf(&b, "<i>"); sb_esc(&b, p->note); sb_printf(&b, "</i>"); }
+        if (p->note[0]) { sb_printf(&b, "<i>"); sb_esc(&b, zh_patch_text(p->note)); sb_printf(&b, "</i>"); }
         sb_printf(&b, "</label></form>");
     }
     if (!shown) sb_printf(&b, "<p class=card>没有匹配的补丁</p>");
     sb_printf(&b, "</div></main></body></html>");
     free(settings); games_free(g, n);
     if (b.p) reply_bytes(fd, "200 OK", "text/html; charset=utf-8", "no-store", b.p, b.n);
-    else reply(fd, "500 Internal Server Error", "text/plain", "out of memory\n");
+    else reply(fd, "500 Internal Server Error", "text/plain; charset=utf-8", "内存不足\n");
     free(b.p);
 }
 
@@ -947,18 +960,22 @@ static void serve_page(int fd, const char *msg) {
             sb_esc(&b, p->author);
             sb_printf(&b, " ");
             sb_esc(&b, p->note);
+            sb_printf(&b, " ");
+            sb_esc(&b, zh_patch_text(p->name));
+            sb_printf(&b, " ");
+            sb_esc(&b, zh_patch_text(p->note));
             sb_printf(&b, "'><label class=patch><input type=checkbox data-tid=%s data-hash=%s", g[i].tid, p->hash);
             if (p->resolution) { sb_printf(&b, " data-res='"); sb_esc(&b, p->elf); sb_printf(&b, "'"); }
             if (p->fps) { sb_printf(&b, " data-fps='"); sb_esc(&b, p->elf); sb_printf(&b, "'"); }
             sb_printf(&b, "%s%s><span>", on ? " checked" : "", blocked ? " disabled" : "");
             if (p->author[0]) { sb_printf(&b, "<span class=author>"); sb_esc(&b, p->author); sb_printf(&b, "</span>"); }
             sb_printf(&b, "<b>");
-            sb_esc(&b, p->name);
+            sb_esc(&b, zh_patch_text(p->name));
             sb_printf(&b, "</b>%s", p->needs_8gib ? "<span class=tag>8 GiB 模式</span>" : "");
             if (p->needs_120hz) sb_printf(&b, "<span class=tag>120 Hz</span>");
             int main_i = gp_main_entry(g[i].patches, g[i].count, k);
             if (main_i >= 0) { sb_printf(&b, "<span class=tag>需要先启用 "); sb_esc(&b, g[i].patches[main_i].title); sb_printf(&b, " 的分辨率补丁</span>"); }
-            if (p->note[0]) { sb_printf(&b, "<i>"); sb_esc(&b, p->note); sb_printf(&b, "</i>"); }
+            if (p->note[0]) { sb_printf(&b, "<i>"); sb_esc(&b, zh_patch_text(p->note)); sb_printf(&b, "</i>"); }
             sb_printf(&b, "</span></label></li>");
         }
         sb_printf(&b, "</ul></div></div>");
@@ -969,8 +986,18 @@ static void serve_page(int fd, const char *msg) {
     page_status(&b, 0);
     sb_printf(&b, "</div></main></body></html>");
     if (b.p) reply_bytes(fd, "200 OK", "text/html; charset=utf-8", "no-store", b.p, b.n);
-    else reply(fd, "500 Internal Server Error", "text/plain", "out of memory\n");
+    else reply(fd, "500 Internal Server Error", "text/plain; charset=utf-8", "内存不足\n");
     free(b.p);
+}
+
+/* Preserve the status API's machine-readable state and send a separate display label. */
+static const char *clock_label(const char *state) {
+    if (!strcmp(state, "enabled")) return "已生效";
+    if (!strcmp(state, "disabled")) return "已关闭";
+    if (!strcmp(state, "waiting")) return "等待游戏";
+    if (!strcmp(state, "restore failed")) return "恢复失败";
+    if (!strcmp(state, "request failed")) return "请求失败";
+    return "不可用";
 }
 
 static void serve_gpu_status(int fd) {
@@ -984,58 +1011,58 @@ static void serve_gpu_status(int fd) {
     if (gpu.reading_valid) snprintf(current, sizeof current, "%u", gpu.actual);
     if (gpu.baseline_valid) snprintf(previous, sizeof previous, "%u", gpu.baseline);
     snprintf(body, sizeof body,
-        "{\"supported\":%s,\"enabled\":%s,\"applied\":%s,\"state\":\"%s\","
+        "{\"supported\":%s,\"enabled\":%s,\"applied\":%s,\"state\":\"%s\",\"label\":\"%s\","
         "\"current_mhz\":%s,\"target_mhz\":%u,\"previous_mhz\":%s,\"max_mhz\":%u,\"detail\":\"%s\"}",
         gpu_backend_supported() ? "true" : "false", gpu.enabled ? "true" : "false",
-        gpu.applied ? "true" : "false", gpu_state_text(), current, gpu.target, previous, gpu_model_max, detail);
+        gpu.applied ? "true" : "false", gpu_state_text(), clock_label(gpu_state_text()), current, gpu.target, previous, gpu_model_max, detail);
     reply(fd, "200 OK", "application/json", body);
 }
 
 static void serve_gpu_page(int fd, const char *msg) {
     gpu_refresh();
-    char current[32] = "Unavailable", previous[32] = "Not captured", fw[16];
+    char current[32] = "不可用", previous[32] = "尚未记录", fw[16];
     uint32_t raw = fw_raw_version();
     snprintf(fw, sizeof fw, "%x.%02x", (raw >> 24) & 255, (raw >> 16) & 255);
     if (gpu.reading_valid) snprintf(current, sizeof current, "%u MHz", gpu.actual);
     if (gpu.baseline_valid) snprintf(previous, sizeof previous, "%u MHz", gpu.baseline);
     const char *dis = gpu_backend_supported() ? "" : " disabled";
     char range[96];
-    snprintf(range, sizeof range, "%s: choose a target from %u to %u MHz.", console_is_pro ? "PS5 Pro" : "PS5", GPU_MIN_MHZ, gpu_model_max);
+    snprintf(range, sizeof range, "%s 可选目标频率为 %u 至 %u MHz。", console_is_pro ? "PS5 Pro" : "PS5", GPU_MIN_MHZ, gpu_model_max);
     sbuf hb = {0};
     page_header(&hb, "gpu");
-    static char body[16384];
+    static char body[24576];
     snprintf(body, sizeof body,
         "%s<main>"
         "%s%s%s<div class=grid>"
-        "<div class=card><b>Current GPU clock</b><div class=metric id=gpu-current>%s</div>"
-        "<small>Live SMU reading. Updates every two seconds.</small></div>"
-        "<div class=card><b>Clock boost</b> <span class='state %s' id=gpu-state>%s</span>"
-        "<p id=gpu-detail>%s</p><small>Previous clock: <span id=gpu-previous>%s</span></small></div>"
-        "<div class='card wide'><form method=post><label for=gpu-target><b>Target GPU clock</b></label>"
+        "<div class=card><b>当前 GPU 频率</b><div class=metric id=gpu-current>%s</div>"
+        "<small>显示 SMU 实时读数，每两秒刷新一次。</small></div>"
+        "<div class=card><b>频率加速</b> <span class='state %s' id=gpu-state>%s</span>"
+        "<p id=gpu-detail>%s</p><small>加速前频率　<span id=gpu-previous>%s</span></small></div>"
+        "<div class='card wide'><form method=post><label for=gpu-target><b>GPU 目标频率</b></label>"
         "<p><output id=gpu-value for=gpu-target>%u</output> MHz</p>"
         "<input type=range id=gpu-target name=mhz min=%u max=%u step=50 value=%u%s>"
-        "<div><button formaction=/gpu/enable%s>Apply boost</button>"
-        "<button formaction=/gpu/disable%s>Disable boost</button></div></form>"
-        "<p class=notice>%s Actual frequency may be lower. Power and thermal controls remain active.</p>"
-        "<small>Applies to PS4 games in base or NEO mode. A saved target is requested on the next PS4 launch. "
-        "Disable restores the clock captured for the running game. Use Save Settings to keep your choice.</small>"
-        "<form method=post><input type=hidden name=view value=gpu><button formaction=/settings/save>Save Settings</button></form>"
-        "%s</div></div><p><small>GPU boost is independent of NEO, 8GB Mode and the CPU boost. Quitting restores the captured GPU clock.<br>"
+        "<div><button formaction=/gpu/enable%s>开启加速</button>"
+        "<button formaction=/gpu/disable%s>关闭加速</button></div></form>"
+        "<p class=notice>%s实际频率可能低于目标值。系统仍会限制功耗和温度。</p>"
+        "<small>适用于 PS4 标准模式和 Pro 模式。保存后，下次启动 PS4 游戏时会自动请求目标频率。"
+        "关闭加速会恢复本次游戏启动时记录的频率。要保留选择，请点击“保存设置”。</small>"
+        "<form method=post><input type=hidden name=view value=gpu><button formaction=/settings/save>保存设置</button></form>"
+        "%s</div></div><p><small>GPU 加速与 Pro 模式、8 GiB 模式及 CPU 加速相互独立。退出管理器时会恢复原 GPU 频率。<br>"
         VERSION "</small></p></main>"
         "<script>(function(){const r=document.getElementById('gpu-target'),o=document.getElementById('gpu-value');"
         "r.addEventListener('input',()=>o.textContent=r.value);"
         "async function refresh(){try{const x=await fetch('/gpu/status',{cache:'no-store'});if(!x.ok)return;const s=await x.json();"
-        "document.getElementById('gpu-current').textContent=s.current_mhz===null?'Unavailable':s.current_mhz+' MHz';"
-        "const b=document.getElementById('gpu-state');b.textContent=s.state;"
+        "document.getElementById('gpu-current').textContent=s.current_mhz===null?'不可用':s.current_mhz+' MHz';"
+        "const b=document.getElementById('gpu-state');b.textContent=s.label||'未知';"
         "b.className='state '+(s.applied&&s.state==='enabled'?'on':s.state==='disabled'?'off':'unk');"
-        "document.getElementById('gpu-previous').textContent=s.previous_mhz===null?'Not captured':s.previous_mhz+' MHz';"
+        "document.getElementById('gpu-previous').textContent=s.previous_mhz===null?'尚未记录':s.previous_mhz+' MHz';"
         "document.getElementById('gpu-detail').textContent=s.detail;"
-        "}catch(e){document.getElementById('gpu-current').textContent='Disconnected';}}window.neoGpuTimer=setInterval(refresh,2000);})();</script>"
+        "}catch(e){document.getElementById('gpu-current').textContent='连接已断开';}}window.neoGpuTimer=setInterval(refresh,2000);})();</script>"
         "</body></html>",
         hb.p ? hb.p : "", msg ? "<p class=msg>" : "", msg ? msg : "", msg ? "</p>" : "", current,
-        gpu.applied && !gpu.blocked ? "on" : gpu.enabled ? "unk" : "off", gpu_state_text(), gpu.message, previous,
+        gpu.applied && !gpu.blocked ? "on" : gpu.enabled ? "unk" : "off", clock_label(gpu_state_text()), gpu.message, previous,
         gpu.target, GPU_MIN_MHZ, gpu_model_max, gpu.target, dis, dis, dis, range,
-        gpu_backend_supported() ? "" : "<p>GPU clock control is unavailable.</p>");
+        gpu_backend_supported() ? "" : "<p>暂时无法控制 GPU 频率。</p>");
     free(hb.p);
     reply(fd, "200 OK", "text/html; charset=utf-8", body);
 }
@@ -1051,52 +1078,52 @@ static void serve_cpu_status(int fd) {
     if (cpu.reading_valid) snprintf(current, sizeof current, "%u", cpu.actual);
     if (cpu.baseline_valid) snprintf(previous, sizeof previous, "%u", cpu.baseline);
     snprintf(body, sizeof body,
-        "{\"supported\":%s,\"enabled\":%s,\"applied\":%s,\"state\":\"%s\","
+        "{\"supported\":%s,\"enabled\":%s,\"applied\":%s,\"state\":\"%s\",\"label\":\"%s\","
         "\"current_mhz\":%s,\"target_mhz\":%u,\"previous_mhz\":%s,\"max_mhz\":%u,\"detail\":\"%s\"}",
         cpu_backend_supported() ? "true" : "false", cpu.enabled ? "true" : "false",
-        cpu.applied ? "true" : "false", cpu_state_text(), current, cpu.target, previous, CPU_MAX_MHZ, detail);
+        cpu.applied ? "true" : "false", cpu_state_text(), clock_label(cpu_state_text()), current, cpu.target, previous, CPU_MAX_MHZ, detail);
     reply(fd, "200 OK", "application/json", body);
 }
 
 static void serve_cpu_page(int fd, const char *msg) {
     cpu_refresh();
-    char current[32] = "Unavailable", previous[32] = "Not captured";
+    char current[32] = "不可用", previous[32] = "尚未记录";
     if (cpu.reading_valid) snprintf(current, sizeof current, "%u MHz", cpu.actual);
     if (cpu.baseline_valid) snprintf(previous, sizeof previous, "%u MHz", cpu.baseline);
     const char *dis = cpu_backend_supported() ? "" : " disabled";
     sbuf hb = {0};
     page_header(&hb, "cpu");
-    static char body[16384];
+    static char body[24576];
     snprintf(body, sizeof body,
         "%s<main>"
         "%s%s%s<div class=grid>"
-        "<div class=card><b>Current CPU clock</b><div class=metric id=cpu-current>%s</div>"
-        "<small>Slowest core, live SMU reading. Updates every two seconds.</small></div>"
-        "<div class=card><b>Clock boost</b> <span class='state %s' id=cpu-state>%s</span>"
-        "<p id=cpu-detail>%s</p><small>Previous clock: <span id=cpu-previous>%s</span></small></div>"
+        "<div class=card><b>当前 CPU 频率</b><div class=metric id=cpu-current>%s</div>"
+        "<small>显示频率最低的 CPU 核心的实时读数，每两秒刷新一次。</small></div>"
+        "<div class=card><b>频率加速</b> <span class='state %s' id=cpu-state>%s</span>"
+        "<p id=cpu-detail>%s</p><small>加速前频率　<span id=cpu-previous>%s</span></small></div>"
         "<div class='card wide'><form method=post><input type=hidden name=mhz value=%u>"
-        "<div><button formaction=/cpu/enable%s>Apply boost</button>"
-        "<button formaction=/cpu/disable%s>Disable boost</button></div></form>"
-        "<p class=notice>Boost holds every core at the fastest CPU state (P-state 0) while a PS4 game runs, "
-        "and puts any core the system lowers back. Power and thermal controls remain active.</p>"
-        "<small>Applies to PS4 games in base or NEO mode. A saved setting is applied on the next PS4 launch. "
-        "Disable restores the clock captured for the running game. Use Save Settings to keep your choice.</small>"
-        "<form method=post><input type=hidden name=view value=cpu><button formaction=/settings/save>Save Settings</button></form>"
-        "%s</div></div><p><small>CPU boost is independent of NEO, 8GB Mode and the GPU boost. Quitting restores the captured CPU clock.<br>"
+        "<div><button formaction=/cpu/enable%s>开启加速</button>"
+        "<button formaction=/cpu/disable%s>关闭加速</button></div></form>"
+        "<p class=notice>运行 PS4 游戏时，管理器会将所有 CPU 核心保持在最高性能状态（P-state 0）。"
+        "如果系统下调性能状态，管理器会尝试恢复。系统仍会限制功耗和温度。</p>"
+        "<small>适用于 PS4 标准模式和 Pro 模式。保存后，下次启动 PS4 游戏时会自动应用设置。"
+        "关闭加速会恢复本次游戏启动时记录的频率。要保留选择，请点击“保存设置”。</small>"
+        "<form method=post><input type=hidden name=view value=cpu><button formaction=/settings/save>保存设置</button></form>"
+        "%s</div></div><p><small>CPU 加速与 Pro 模式、8 GiB 模式及 GPU 加速相互独立。退出管理器时会恢复原 CPU 频率。<br>"
         VERSION "</small></p></main>"
         "<script>(function(){"
         "async function refresh(){try{const x=await fetch('/cpu/status',{cache:'no-store'});if(!x.ok)return;const s=await x.json();"
-        "document.getElementById('cpu-current').textContent=s.current_mhz===null?'Unavailable':s.current_mhz+' MHz';"
-        "const b=document.getElementById('cpu-state');b.textContent=s.state;"
+        "document.getElementById('cpu-current').textContent=s.current_mhz===null?'不可用':s.current_mhz+' MHz';"
+        "const b=document.getElementById('cpu-state');b.textContent=s.label||'未知';"
         "b.className='state '+(s.applied&&s.state==='enabled'?'on':s.state==='disabled'?'off':'unk');"
-        "document.getElementById('cpu-previous').textContent=s.previous_mhz===null?'Not captured':s.previous_mhz+' MHz';"
+        "document.getElementById('cpu-previous').textContent=s.previous_mhz===null?'尚未记录':s.previous_mhz+' MHz';"
         "document.getElementById('cpu-detail').textContent=s.detail;"
-        "}catch(e){document.getElementById('cpu-current').textContent='Disconnected';}}window.neoCpuTimer=setInterval(refresh,2000);})();</script>"
+        "}catch(e){document.getElementById('cpu-current').textContent='连接已断开';}}window.neoCpuTimer=setInterval(refresh,2000);})();</script>"
         "</body></html>",
         hb.p ? hb.p : "", msg ? "<p class=msg>" : "", msg ? msg : "", msg ? "</p>" : "", current,
-        cpu.applied && !cpu.blocked ? "on" : cpu.enabled ? "unk" : "off", cpu_state_text(), cpu.message, previous,
+        cpu.applied && !cpu.blocked ? "on" : cpu.enabled ? "unk" : "off", clock_label(cpu_state_text()), cpu.message, previous,
         cpu.target, dis, dis,
-        cpu_backend_supported() ? "" : "<p>CPU clock control is unavailable.</p>");
+        cpu_backend_supported() ? "" : "<p>暂时无法控制 CPU 频率。</p>");
     free(hb.p);
     reply(fd, "200 OK", "text/html; charset=utf-8", body);
 }
@@ -1201,7 +1228,7 @@ static void serve_diagnostic_save(int fd) {
     generate_diagnostic(buf, sizeof(buf));
     int ok = !write_file(DIAG_PATH, buf, strlen(buf));
     char msg[256];
-    snprintf(msg, sizeof(msg), ok ? "Diagnostic saved to " DIAG_PATH : "Failed to write " DIAG_PATH);
+    snprintf(msg, sizeof(msg), ok ? "诊断信息已保存至 " DIAG_PATH : "无法写入 " DIAG_PATH);
     notify(msg);
     serve_page(fd, msg);
 }
@@ -1210,8 +1237,8 @@ static int do_set(int enable, char *msg, size_t cap, int show) {
     int rc = hook_set(enable);
     shell_t s; int st = hook_state(&s);
     if (!enable && !rc && (s.pid <= 0 || !s.frame || v4_remove(s.pid, s.frame))) rc = 9;
-    if (!rc) snprintf(msg, cap, "NeoEnabler %s", enable ? "enabled" : "disabled");
-    else snprintf(msg, cap, "NeoEnabler: failed to %s (rc=%d, state: %s)", enable ? "enable" : "disable", rc, state_text(st));
+    if (!rc) snprintf(msg, cap, "NeoEnabler %s", enable ? "已启用" : "已关闭");
+    else snprintf(msg, cap, "NeoEnabler %s失败（错误码 %d，%s）", enable ? "启用" : "关闭", rc, panel_state(st));
     if (show) notify(msg); else log_line("%s", msg);
     return rc;
 }
@@ -1403,7 +1430,7 @@ static void sb_file(sbuf *b, const char *title, const char *path, size_t max) {
     size_t len = 0; char *data = ps_read(path, max + 4096, &len);
     sb_printf(b, "\n==== %s ====\n", title);
     if (data) { sb_raw(b, data, len); if (len && data[len - 1] != '\n') sb_raw(b, "\n", 1); }
-    else sb_printf(b, "(none)\n");
+    else sb_printf(b, "（暂无记录）\n");
     free(data);
 }
 
@@ -1414,45 +1441,45 @@ static void build_report(sbuf *b) {
     time_t t = time(NULL); struct tm tm; gmtime_r(&t, &tm);
     char now[32]; strftime(now, sizeof now, "%Y-%m-%d %H:%M:%S", &tm);
     struct timespec mono; clock_gettime(CLOCK_MONOTONIC, &mono);
-    sb_printf(b, "==== Report ====\n%s\nfirmware %x.%02x\nconsole time %s (UTC, may be wrong; each log line also has +seconds since the manager started)\n"
-              "manager running since %lds\nhook: %s\n", VERSION, fw >> 8, fw & 0xff, now, (long)(mono.tv_sec - manager_start.tv_sec), state_text(st));
+    sb_printf(b, "==== 运行报告 ====\n%s\n固件 %x.%02x\n主机时间 %s（UTC，可能不准确。日志中的 +秒数表示管理器启动后的时间）\n"
+              "已运行 %ld 秒\n启动支持　%s\n", VERSION, fw >> 8, fw & 0xff, now, (long)(mono.tv_sec - manager_start.tv_sec), panel_state(st));
     if (st == HOOK_BAD_CAVE) { char d[400]; bad_cave_text(&s, d, sizeof d); sb_printf(b, "%s\n", d); }
     mb_snapshot m; memory_check(&m);
-    sb_printf(b, "8GB Mode: %s (requested %s): %s\n", m.state == MB_8GIB ? "enabled" : m.state == MB_UNKNOWN ? "unavailable" : "disabled",
-              memory_target ? "on" : "off", m.detail);
-    sb_printf(b, "120 Hz: per-title whitelist " HZ120_DIR "\n");
-    sb_printf(b, "GPU: %s, requested %u MHz, SMU %s%u MHz: %s\n", gpu_state_text(), gpu.target,
-              gpu.reading_valid ? "" : "unavailable/last=", gpu.actual, gpu.message);
-    sb_printf(b, "CPU: %s, requested %u MHz, SMU %s%u MHz: %s\n", cpu_state_text(), cpu.target,
-              cpu.reading_valid ? "" : "unavailable/last=", cpu.actual, cpu.message);
-    sb_printf(b, "patches: %s\n", patches_message);
+    sb_printf(b, "8 GiB 模式　%s（请求%s）　%s\n", m.state == MB_8GIB ? "已启用" : m.state == MB_UNKNOWN ? "不可用" : "已关闭",
+              memory_target ? "开启" : "关闭", m.detail);
+    sb_printf(b, "120 Hz 游戏白名单　" HZ120_DIR "\n");
+    sb_printf(b, "GPU: %s, 目标 %u MHz, SMU %s%u MHz: %s\n", clock_label(gpu_state_text()), gpu.target,
+              gpu.reading_valid ? "" : "暂不可用，上次为 ", gpu.actual, gpu.message);
+    sb_printf(b, "CPU: %s, 目标 %u MHz, SMU %s%u MHz: %s\n", clock_label(cpu_state_text()), cpu.target,
+              cpu.reading_valid ? "" : "暂不可用，上次为 ", cpu.actual, cpu.message);
+    sb_printf(b, "补丁同步　%s\n", patches_message);
     { char first[64] = ""; FILE *kf = fopen(KLOG_OLD2, "r"); if (!kf) kf = fopen(KLOG_OLD1, "r"); if (!kf) kf = fopen(KLOG_PATH, "r");
       if (kf) { if (fgets(first, 24, kf)) first[23] = 0; fclose(kf); }
-      sb_printf(b, "kernel log kept since: %s (console time)\n", first[0] ? first : "nothing yet"); }
+      sb_printf(b, "内核日志起始时间　%s（主机时间）\n", first[0] ? first : "暂无记录"); }
     { size_t bl = 0; char *bt = ps_read("/data/user/patches/build.txt", 256, &bl);
-      sb_printf(b, "ps-patch-system %s", bt && bl ? bt : "patch database version unknown (the payload version is not available)\n");
+      sb_printf(b, "ps-patch-system %s", bt && bl ? bt : "补丁库版本未知，无法读取程序版本\n");
       if (bt && bl && bt[bl - 1] != '\n') sb_raw(b, "\n", 1);
       free(bt); }
-    sb_printf(b, "eboot.bin of games seen mounted since the manager started (fnv64, to compare binaries):%s\n", bin_count ? "" : " none yet");
+    sb_printf(b, "启动后读取的游戏程序 eboot.bin（以 fnv64 比较文件）%s\n", bin_count ? "" : "　暂无记录");
     for (int i = 0; i < bin_count; i++) {
-        if (bins[i].size) sb_printf(b, "  %s from %s size %llu fnv64 %016llx\n", bins[i].tid, bins[i].from, bins[i].size, bins[i].fnv);
-        else sb_printf(b, "  %s could not be read\n", bins[i].tid);
+        if (bins[i].size) sb_printf(b, "  %s 来源 %s 大小 %llu fnv64 %016llx\n", bins[i].tid, bins[i].from, bins[i].size, bins[i].fnv);
+        else sb_printf(b, "  %s 读取失败\n", bins[i].tid);
     }
     int n; game_t *g = games_scan(&n);
     size_t sl = 0; char *settings = settings_read(&sl);
     for (int i = 0; i < n; i++) {
         const char *note = game_edition_note(g[i].tid, g[i].version);
-        if (note) sb_printf(b, "edition %s: %s\n", g[i].tid, note);
+        if (note) sb_printf(b, "版本说明 %s　%s\n", g[i].tid, note);
         if (g[i].issue) {
-            sb_printf(b, "game %s %s version %s: %s (Neo: %s)\n", g[i].tid, g[i].name,
-                      g[i].version[0] ? g[i].version : "unknown", g[i].issue, g[i].supported);
+            sb_printf(b, "游戏 %s %s 版本 %s　%s（补丁支持 %s）\n", g[i].tid, g[i].name,
+                      g[i].version[0] ? g[i].version : "未知", g[i].issue, g[i].supported);
             continue;
         }
-        sb_printf(b, "game %s %s version %s%s, enabled:", g[i].tid, g[i].name, g[i].version, g[i].update ? " (update installed)" : "");
+        sb_printf(b, "游戏 %s %s 版本 %s%s，已启用", g[i].tid, g[i].name, g[i].version, g[i].update ? "（已安装更新）" : "");
         int any = 0;
         for (int k = 0; k < g[i].count; k++)
-            if (settings && gp_setting(settings, sl, g[i].patches[k].hash) == 1) { sb_printf(b, " [%s]", g[i].patches[k].name); any = 1; }
-        sb_printf(b, "%s\n", any ? "" : " none");
+            if (settings && gp_setting(settings, sl, g[i].patches[k].hash) == 1) { sb_printf(b, " [%s]", zh_patch_text(g[i].patches[k].name)); any = 1; }
+        sb_printf(b, "%s\n", any ? "" : "　无");
     }
     free(settings); games_free(g, n);
 }
@@ -1460,18 +1487,18 @@ static void build_report(sbuf *b) {
 /* One text for Show, Download and Save: report, NeoEnabler's own log and the kernel log. */
 static int build_logs(sbuf *b) {
     build_report(b);
-    sb_file(b, "NeoEnabler log (older)", NEO_LOG_OLD, NEO_LOG_MAX);
-    sb_file(b, "NeoEnabler log", NEO_LOG_PATH, NEO_LOG_MAX);
-    sb_file(b, "Kernel log kept by NeoEnabler, oldest part (noise hidden, IPs, MACs, e-mails and account, device ids removed)", KLOG_OLD2, KLOG_MAX);
-    sb_file(b, "Kernel log kept by NeoEnabler, older part", KLOG_OLD1, KLOG_MAX);
-    sb_file(b, "Kernel log kept by NeoEnabler, newest part", KLOG_PATH, KLOG_MAX);
+    sb_file(b, "NeoEnabler 日志（较早）", NEO_LOG_OLD, NEO_LOG_MAX);
+    sb_file(b, "NeoEnabler 日志", NEO_LOG_PATH, NEO_LOG_MAX);
+    sb_file(b, "内核日志（最早一段，已过滤部分无关内容及 IP、MAC、邮箱、账号和设备标识）", KLOG_OLD2, KLOG_MAX);
+    sb_file(b, "内核日志（较早）", KLOG_OLD1, KLOG_MAX);
+    sb_file(b, "内核日志（最新）", KLOG_PATH, KLOG_MAX);
     return 0;
 }
 
 static void serve_logs_show(int fd) {
     sbuf b = {0};
     build_logs(&b);
-    if (!b.p) { reply(fd, "500 Internal Server Error", "text/plain", "out of memory\n"); return; }
+    if (!b.p) { reply(fd, "500 Internal Server Error", "text/plain; charset=utf-8", "内存不足\n"); return; }
     reply_bytes(fd, "200 OK", "text/plain; charset=utf-8", "no-store", b.p, b.n);
     free(b.p);
 }
@@ -1480,7 +1507,7 @@ static void serve_logs_show(int fd) {
 static void serve_logs_download(int fd) {
     sbuf b = {0};
     build_logs(&b);
-    if (!b.p) { reply(fd, "500 Internal Server Error", "text/plain", "out of memory\n"); return; }
+    if (!b.p) { reply(fd, "500 Internal Server Error", "text/plain; charset=utf-8", "内存不足\n"); return; }
     char head[256];
     int h = snprintf(head, sizeof(head), "HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\n"
                      "Content-Disposition: attachment; filename=\"neo-logs.txt\"\r\nContent-Length: %zu\r\n"
@@ -1494,7 +1521,7 @@ static void serve_logs_save(int fd) {
     char msg[256];
     build_logs(&b);
     int ok = b.p && !write_file(LOGS_PATH, b.p, b.n);
-    snprintf(msg, sizeof(msg), ok ? "Logs saved to " LOGS_PATH " (%zu bytes)" : "Failed to write " LOGS_PATH, b.n);
+    snprintf(msg, sizeof(msg), ok ? "日志已保存至 " LOGS_PATH "（%zu 字节）" : "无法写入 " LOGS_PATH, b.n);
     free(b.p);
     notify(msg); serve_page(fd, msg);
 }
@@ -1560,7 +1587,7 @@ static int patches_drop_8gib(const char *only_tid) {
     int dropped = games_drop_8gib(only_tid, memory_message);
     if (dropped) {
         char note[200];
-        snprintf(note, sizeof note, "%d patch%s that need 8GB Mode turned off: 8GB Mode is not available", dropped, dropped == 1 ? "" : "es");
+        snprintf(note, sizeof note, "8 GiB 模式不可用，已关闭 %d 项依赖该模式的补丁。", dropped);
         notify(note);
     }
     return dropped;
@@ -1573,7 +1600,7 @@ static void memory_launch_refused(const char *tid) {
     int dropped = games_drop_8gib(tid, "8GB Mode was not applied to this launch");
     if (dropped) {
         char note[200];
-        snprintf(note, sizeof note, "8GB Mode could not be applied to %s: %d patch%s that need it turned off", tid, dropped, dropped == 1 ? "" : "es");
+        snprintf(note, sizeof note, "%s 无法使用 8 GiB 模式，已关闭 %d 项依赖该模式的补丁。", tid, dropped);
         notify(note);
     }
 }
@@ -1660,7 +1687,7 @@ static void hook_retry(void) {
         return;
     }
     last_rc = -1;
-    notify("NeoEnabler enabled: ps-patch-system finished loading after NeoEnabler started");
+    notify("ps-patch-system 已加载，NeoEnabler 已启用。");
     log_state();   /* questions start at the next check: right after the install ShellCore can still be resuming */
 }
 
@@ -1736,14 +1763,14 @@ static int form_value(const char *body, const char *key, char *out, size_t cap) 
 
 static void serve_icon(int fd, const char *tid) {
     char path[96]; size_t n;
-    if (!game_tid(tid)) { reply(fd, "404 Not Found", "text/plain", "not found\n"); return; }
+    if (!game_tid(tid)) { reply(fd, "404 Not Found", "text/plain; charset=utf-8", "找不到请求的资源\n"); return; }
     snprintf(path, sizeof path, "/user/appmeta/%s/icon0.png", tid);
     char *png = ps_read(path, 4 << 20, &n);
     if (!png) {
         snprintf(path, sizeof path, "/user/appmeta/external/%s/icon0.png", tid);
         png = ps_read(path, 4 << 20, &n);
     }
-    if (!png) { reply(fd, "404 Not Found", "text/plain", "not found\n"); return; }
+    if (!png) { reply(fd, "404 Not Found", "text/plain; charset=utf-8", "找不到请求的资源\n"); return; }
     reply_bytes(fd, "200 OK", "image/png", "max-age=86400", png, n);
     free(png);
 }
@@ -1861,7 +1888,7 @@ int main(void) {
     int srv = panel_socket();
     char msg[256];
     if (srv < 0) {
-        snprintf(msg, sizeof(msg), "Web panel port %d unavailable; nothing changed", PORT);
+        snprintf(msg, sizeof(msg), "网页面板端口 %d 不可用，未更改设置。", PORT);
         notify(msg); puts(msg);
         return 1;
     }
@@ -1894,8 +1921,8 @@ int main(void) {
     gpu_tick();
     cpu_tick();
     int li = install_launcher();
-    snprintf(msg + strlen(msg), sizeof(msg) - strlen(msg), "\nWeb panel: port %d%s", PORT,
-             li == 1 ? "\nShortcut installed in the Media tab" : li < 0 ? "\nFailed to install the Media tab shortcut" : "");
+    snprintf(msg + strlen(msg), sizeof(msg) - strlen(msg), "\n网页面板端口 %d%s", PORT,
+             li == 1 ? "\n已在“媒体”选项卡中安装快捷方式" : li < 0 ? "\n无法在“媒体”选项卡中安装快捷方式" : "");
     notify(msg); puts(msg);
     log_state();
     patches_update();
@@ -1951,7 +1978,7 @@ int main(void) {
             memory_previous_result=memory_result;last_memory_poll=now;
             if(quit_pending&&!memory_shutdown()&&!clocks_restore()){
                 launch_attach(0);
-                notify("NeoEnabler: stopped after the game closed (per-game Pro mode and 8GB Mode stopped, GPU and CPU boost stopped)");
+                notify("游戏已关闭，NeoEnabler 已退出。Pro 和 8 GiB 模式以及 GPU 和 CPU 加速已停止。");
                 log_state();
                 break;
             }
@@ -1968,7 +1995,7 @@ int main(void) {
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
         char req[4096], *form_body = NULL;
         if (neo_http_read(fd, req, sizeof req, &form_body)) {
-            reply(fd, "400 Bad Request", "text/plain", "Invalid or incomplete request\n"); close(fd); continue;
+            reply(fd, "400 Bad Request", "text/plain; charset=utf-8", "请求无效或不完整\n"); close(fd); continue;
         }
         char method[8] = "", path[64] = "";
         sscanf(req, "%7s %63s", method, path);
@@ -1986,7 +2013,7 @@ int main(void) {
             else if (!strncmp(path, "/legacy/patches?tid=", 20)) snprintf(tid, sizeof tid, "%.9s", path + 20);
             if (post && !strcmp(path, "/legacy/patches/set")) {
                 form_text(form_body, "hash", hash, sizeof hash); form_text(form_body, "on", on, sizeof on);
-                if (strcmp(on, "0") && strcmp(on, "1")) snprintf(pmsg, sizeof pmsg, "Invalid patch request");
+                if (strcmp(on, "0") && strcmp(on, "1")) snprintf(pmsg, sizeof pmsg, "补丁请求无效");
                 else game_set_patch(tid, hash, on[0] == '1', memory_available(), pmsg, sizeof pmsg);
             }
             serve_legacy_patches(fd, tid, q, pmsg);
@@ -2003,7 +2030,7 @@ int main(void) {
             char tid[16], hash[16], on[4], pmsg[2048];
             if (form_value(form_body, "tid", tid, sizeof tid) || form_value(form_body, "hash", hash, sizeof hash) ||
                 form_value(form_body, "on", on, sizeof on) || (strcmp(on, "0") && strcmp(on, "1"))) {
-                reply(fd, "400 Bad Request", "text/plain", "Invalid patch request\n");
+                reply(fd, "400 Bad Request", "text/plain; charset=utf-8", "补丁请求无效\n");
             } else if (game_set_patch(tid, hash, on[0] == '1', memory_available(), pmsg, sizeof pmsg)) {
                 reply(fd, "409 Conflict", "text/plain; charset=utf-8", pmsg);
             } else {
@@ -2020,7 +2047,7 @@ int main(void) {
             }
         } else if (post && !strcmp(path, "/games/play")) {
             char tid[16], pmsg[400];
-            if (form_value(form_body, "tid", tid, sizeof tid)) reply(fd, "400 Bad Request", "text/plain", "Invalid game\n");
+            if (form_value(form_body, "tid", tid, sizeof tid)) reply(fd, "400 Bad Request", "text/plain; charset=utf-8", "游戏 ID 无效\n");
             else if (play_start(tid, pmsg, sizeof pmsg)) reply(fd, "409 Conflict", "text/plain; charset=utf-8", pmsg);
             else reply(fd, "200 OK", "text/plain; charset=utf-8", pmsg);
         } else if (post && (!strcmp(path, "/advanced/neo") || !strcmp(path, "/advanced/memory"))) {
@@ -2028,13 +2055,13 @@ int main(void) {
             const char *amsg;
             if (!strcmp(path, "/advanced/neo")) {
                 force_neo = value; launch_attach(1);
-                amsg = value ? "Pro mode for every PS4 game: on" : "Pro mode for every PS4 game: off (follows the game patches)";
+                amsg = value ? "已为所有 PS4 游戏开启 Pro 模式" : "已关闭全局 Pro 模式，改为按游戏补丁自动选择。";
             } else if (value && !memory_available()) {
-                amsg = "8GB Mode needs firmware 13.20 or 13.60 (10.01, 12.02, 12.20, 12.70 and 13.00 experimental) with a validated memory launch hook enabled; nothing changed";
+                amsg = "8 GiB 模式需要受支持的固件和通过验证的启动环境。当前不可用，设置未更改。";
             } else {
                 force_8gib = value;
                 if (value) memory_request(1); else if (!auto8.active) memory_request(0);
-                amsg = value ? "Keep 8GB Mode on: on" : "Keep 8GB Mode on: off (8GB Mode follows the game patches)";
+                amsg = value ? "已开启全局 8 GiB 模式" : "已关闭全局 8 GiB 模式，改为按游戏补丁自动选择。";
             }
             int saved = !settings_save();
             log_line("panel: %s%s", amsg, saved ? "" : " (settings not saved)");
@@ -2042,28 +2069,28 @@ int main(void) {
         } else if (post && (!strcmp(path, "/gpu/enable") || !strcmp(path, "/gpu/disable"))) {
             int enable = !strcmp(path, "/gpu/enable"); unsigned target = gpu.target;
             if (enable && !gpu_available()) {     /* disable stays allowed: it restores the captured clock */
-                reply(fd, "404 Not Found", "text/plain", "GPU clock control is not available on this console\n");
+                reply(fd, "404 Not Found", "text/plain; charset=utf-8", "此主机暂不支持 GPU 频率控制。\n");
             } else if (enable && gpu_form_mhz(form_body, &target) != 1) {
                 char bad[96];
-                snprintf(bad, sizeof bad, "Choose a GPU target from %u to %u MHz in 50 MHz steps\n", GPU_MIN_MHZ, gpu_model_max);
-                reply(fd, "400 Bad Request", "text/plain", bad);
+                snprintf(bad, sizeof bad, "请选择 %u 至 %u MHz 的 GPU 频率，步长为 50 MHz。\n", GPU_MIN_MHZ, gpu_model_max);
+                reply(fd, "400 Bad Request", "text/plain; charset=utf-8", bad);
             } else {
                 int rc = gpu_request(enable, target, gpu_game_pid());
-                if (rc == -1 && enable) snprintf(gpu.message, sizeof gpu.message, "GPU clock request unavailable or failed; check firmware and SMU access");
+                if (rc == -1 && enable) snprintf(gpu.message, sizeof gpu.message, "GPU 调频请求失败，请检查固件支持情况及 SMU 状态。");
                 log_line("panel: GPU enable=%d target=%u rc=%d", enable, target, rc);
                 notify(gpu.message); log_state(); serve_gpu_page(fd, gpu.message);
             }
         } else if (post && (!strcmp(path, "/cpu/enable") || !strcmp(path, "/cpu/disable"))) {
             int enable = !strcmp(path, "/cpu/enable"); unsigned target = cpu.target;
             if (enable && !cpu_available()) {     /* disable stays allowed: it restores the captured clock */
-                reply(fd, "404 Not Found", "text/plain", "CPU clock control is not available on this console\n");
+                reply(fd, "404 Not Found", "text/plain; charset=utf-8", "此主机暂不支持 CPU 频率控制。\n");
             } else if (enable && cpu_form_mhz(form_body, &target) != 1) {
                 char bad[96];
-                snprintf(bad, sizeof bad, "Choose a CPU target from %u to %u MHz in 50 MHz steps\n", CPU_MIN_MHZ, CPU_MAX_MHZ);
-                reply(fd, "400 Bad Request", "text/plain", bad);
+                snprintf(bad, sizeof bad, "请选择 %u 至 %u MHz 的 CPU 频率，步长为 50 MHz。\n", CPU_MIN_MHZ, CPU_MAX_MHZ);
+                reply(fd, "400 Bad Request", "text/plain; charset=utf-8", bad);
             } else {
                 int rc = cpu_request(enable, target, gpu_game_pid());
-                if (rc == -1 && enable) snprintf(cpu.message, sizeof cpu.message, "CPU clock request unavailable or failed; check firmware and SMU access");
+                if (rc == -1 && enable) snprintf(cpu.message, sizeof cpu.message, "CPU 调频请求失败，请检查固件支持情况及 SMU 状态。");
                 log_line("panel: CPU enable=%d target=%u rc=%d", enable, target, rc);
                 notify(cpu.message); log_state(); serve_cpu_page(fd, cpu.message);
             }
@@ -2074,7 +2101,7 @@ int main(void) {
         } else if (post && !strcmp(path, "/settings/save")) {
             int is_cpu = !strcmp(form_body, "view=cpu");
             int ok = !settings_save();
-            const char *smsg = ok ? "Settings saved" : "Failed to save settings";
+            const char *smsg = ok ? "设置已保存" : "保存设置失败";
             log_line("panel: save settings force_neo=%d force_8gib=%d gpu_clock_enabled=%d gpu_clock_mhz=%u cpu_clock_enabled=%d cpu_clock_mhz=%u",
                      force_neo, force_8gib, gpu.enabled, gpu.target, cpu.enabled, cpu.target);
             notify(smsg);
@@ -2085,20 +2112,20 @@ int main(void) {
                 /* 8GB Mode still owns DATA for the running game: finish Quit once the game closes and DATA is restored */
                 if (!quit_pending) log_line("panel: Quit waits for the game to close and 8GB Mode DATA restoration");
                 quit_pending = 1;
-                reply(fd, "202 Accepted", "text/html; charset=utf-8", "<!doctype html><meta charset=utf-8><title>NeoEnabler</title>"
-                      "<body style='background:#111418;color:#e8eaed;font-family:system-ui'>Quit requested. The manager stops "
-                      "after the game closes and the 8GB Mode memory is restored.</body>");
+                reply(fd, "202 Accepted", "text/html; charset=utf-8", "<!doctype html><html lang=zh-CN><meta charset=utf-8><title>NeoEnabler-zh</title>"
+                      "<body style='background:#111418;color:#e8eaed;font-family:system-ui'>已请求退出。游戏关闭并恢复原内存分配后，"
+                      "管理器将自动退出。</body>");
                 close(fd); continue;
             }
             if (clocks_restore()) {
-                notify(gpu.restore_pending ? gpu.message : cpu.message); serve_gpu_page(fd, "Clock restoration failed. Retry Disable before quitting."); close(fd); continue;
+                notify(gpu.restore_pending ? gpu.message : cpu.message); serve_gpu_page(fd, "频率恢复失败，请再次点击“关闭加速”后再退出。"); close(fd); continue;
             }
-            reply(fd, "200 OK", "text/html; charset=utf-8", "<!doctype html><meta charset=utf-8><title>NeoEnabler</title>"
-                  "<body style='background:#111418;color:#e8eaed;font-family:system-ui'>Manager stopped. Games no longer ask for Pro mode "
-                  "or 8GB Mode until the manager runs again. GPU and CPU clock restore requested.</body>");
+            reply(fd, "200 OK", "text/html; charset=utf-8", "<!doctype html><html lang=zh-CN><meta charset=utf-8><title>NeoEnabler-zh</title>"
+                  "<body style='background:#111418;color:#e8eaed;font-family:system-ui'>管理器已退出。重新运行前，游戏不会自动请求 Pro 模式或 8 GiB 模式。"
+                  "已请求恢复 GPU 和 CPU 的原频率。</body>");
             close(fd);
             launch_attach(0);
-            notify("NeoEnabler: panel stopped (per-game Pro mode and 8GB Mode stopped, GPU and CPU boost stopped)");
+            notify("NeoEnabler 已退出。按游戏启用的 Pro 和 8 GiB 模式以及 GPU 和 CPU 加速已停止。");
             log_state();
             break;
         } else if (!strcmp(path, "/status")) {
@@ -2146,16 +2173,16 @@ int main(void) {
             serve_icon(fd, path + 6);
         } else if (!strcmp(method, "GET") && !strcmp(path, "/gpu")) {
             if (gpu_available()) serve_gpu_page(fd, NULL);
-            else serve_page(fd, "GPU clock control is not available on this console");
+            else serve_page(fd, "此主机暂不支持 GPU 频率控制。");
         } else if (!strcmp(method, "GET") && !strcmp(path, "/gpu/status")) {
             if (gpu_available()) serve_gpu_status(fd);
-            else reply(fd, "404 Not Found", "text/plain", "not found\n");
+            else reply(fd, "404 Not Found", "text/plain; charset=utf-8", "找不到请求的资源\n");
         } else if (!strcmp(method, "GET") && !strcmp(path, "/cpu")) {
             if (cpu_available()) serve_cpu_page(fd, NULL);
-            else serve_page(fd, "CPU clock control is not available on this console");
+            else serve_page(fd, "此主机暂不支持 CPU 频率控制。");
         } else if (!strcmp(method, "GET") && !strcmp(path, "/cpu/status")) {
             if (cpu_available()) serve_cpu_status(fd);
-            else reply(fd, "404 Not Found", "text/plain", "not found\n");
+            else reply(fd, "404 Not Found", "text/plain; charset=utf-8", "找不到请求的资源\n");
         } else if (!strcmp(method, "GET") && !strcmp(path, "/logs")) {
             serve_logs_show(fd);
         } else if (!strcmp(method, "GET") && !strcmp(path, "/logs/download")) {
@@ -2169,7 +2196,7 @@ int main(void) {
         } else if (!strcmp(method, "GET") && !strcmp(path, "/")) {
             serve_page(fd, NULL);
         } else {
-            reply(fd, "404 Not Found", "text/plain", "not found\n");
+            reply(fd, "404 Not Found", "text/plain; charset=utf-8", "找不到请求的资源\n");
         }
         close(fd);
     }

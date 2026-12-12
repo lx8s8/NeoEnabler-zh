@@ -44,7 +44,7 @@ typedef struct{
  unsigned target,baseline,actual,actions,reset_samples,recoveries,stable_samples;
  char message[192];
 } gpu_control;
-static gpu_control gpu={.target=GPU_DEFAULT_MHZ,.message="GPU boost disabled"};
+static gpu_control gpu={.target=GPU_DEFAULT_MHZ,.message="GPU 加速已关闭"};
 static void gpu_configure(int enable,unsigned mhz){
  gpu.enabled=!!enable&&gpu_backend_supported()&&gpu_target_valid(mhz);
  gpu.target=gpu_target_valid(mhz)?mhz:GPU_DEFAULT_MHZ;
@@ -59,12 +59,12 @@ static int gpu_restore(void){
  gpu.actions++;
  if(gpu_backend_set(gpu.baseline)){
   gpu.blocked=1;gpu.restore_pending=1;
-  snprintf(gpu.message,sizeof gpu.message,"Clock restoration failed. Retry Disable before enabling boost.");return -3;
+  snprintf(gpu.message,sizeof gpu.message,"恢复频率失败，请先再次点击“关闭加速”。");return -3;
  }
  unsigned previous=gpu.baseline;
  gpu.baseline_valid=0;gpu.applied=0;gpu.owner_pid=0;gpu.restore_pending=0;gpu.blocked=0;
  gpu_refresh();
- snprintf(gpu.message,sizeof gpu.message,"Boost off; previous clock requested: %u MHz",previous);return 0;
+ snprintf(gpu.message,sizeof gpu.message,"已关闭加速，已请求恢复到原频率 %u MHz。",previous);return 0;
 }
 static void gpu_owner_changed(int pid){
  if(pid>=0&&gpu.owner_pid&&pid!=gpu.owner_pid&&!gpu.restore_pending){
@@ -76,19 +76,19 @@ static void gpu_owner_changed(int pid){
 }
 static int gpu_poll(int pid){
  if(!gpu_backend_supported()){
-  gpu.reading_valid=0;snprintf(gpu.message,sizeof gpu.message,"GPU clock control unavailable");return -1;
+  gpu.reading_valid=0;snprintf(gpu.message,sizeof gpu.message,"GPU 频率控制不可用");return -1;
  }
  gpu_owner_changed(pid);
  if(gpu.restore_pending)return -3;
  if(gpu.blocked)return -2;
  if(gpu_refresh()){
   gpu.reset_samples=0;
-  snprintf(gpu.message,sizeof gpu.message,"SMU clock query failed; no new clock request sent");return -1;
+  snprintf(gpu.message,sizeof gpu.message,"读取 SMU 频率失败，未发送新的调频请求。");return -1;
  }
- if(!gpu.enabled){snprintf(gpu.message,sizeof gpu.message,"GPU boost disabled");return 0;}
+ if(!gpu.enabled){snprintf(gpu.message,sizeof gpu.message,"GPU 加速已关闭");return 0;}
  if(pid<=0){
   gpu.reset_samples=0;
-  snprintf(gpu.message,sizeof gpu.message,pid<0?"Game detection unavailable; waiting":"Enabled; waiting for a PS4 game");return 1;
+  snprintf(gpu.message,sizeof gpu.message,pid<0?"暂时无法检测游戏，正在等待。":"已开启，等待 PS4 游戏启动。");return 1;
  }
  /* Two consecutive policy polls at exactly the standard 1800 MHz profile.
   * This is a reset heuristic, not a foreground or thermal-state measurement.
@@ -100,7 +100,7 @@ static int gpu_poll(int pid){
    gpu.reset_samples=0;
    if(gpu.recoveries>=GPU_MAX_RECOVERIES){
     gpu.blocked=1;
-    snprintf(gpu.message,sizeof gpu.message,"Repeated 1800 MHz resets; automatic recovery stopped. Check game/system state before retrying Enable.");
+    snprintf(gpu.message,sizeof gpu.message,"频率反复回落至 1800 MHz，已停止自动恢复。请检查游戏和系统状态后再开启加速。");
     return -2;
    }
    gpu.recoveries++;gpu.applied=0;
@@ -119,13 +119,13 @@ static int gpu_poll(int pid){
   gpu.actions++;
   if(gpu_backend_set(gpu.target)){
    int restored=gpu_restore();gpu.blocked=1;
-   if(!restored)snprintf(gpu.message,sizeof gpu.message,"Boost request failed; previous clock restored. Retry Enable.");
+   if(!restored)snprintf(gpu.message,sizeof gpu.message,"加速请求失败，已恢复原频率，可重试。");
    return restored?-3:-2;
   }
   gpu.applied=1;gpu_refresh();
  }
- if(gpu.reading_valid)snprintf(gpu.message,sizeof gpu.message,"Target %u MHz requested for the running PS4 game",gpu.target);
- else snprintf(gpu.message,sizeof gpu.message,"Target %u MHz requested; SMU reading unavailable",gpu.target);
+ if(gpu.reading_valid)snprintf(gpu.message,sizeof gpu.message,"已为运行中的 PS4 游戏请求 %u MHz 目标频率。",gpu.target);
+ else snprintf(gpu.message,sizeof gpu.message,"已请求 %u MHz 目标频率，暂时无法读取 SMU 频率。",gpu.target);
  return 0;
 }
 static int gpu_request(int enable,unsigned mhz,int pid){
@@ -135,10 +135,10 @@ static int gpu_request(int enable,unsigned mhz,int pid){
   gpu.enabled=0;
   int had_baseline=gpu.baseline_valid;
   int rc=gpu_restore();
-  if(!rc&&!had_baseline)snprintf(gpu.message,sizeof gpu.message,"GPU boost disabled");
+  if(!rc&&!had_baseline)snprintf(gpu.message,sizeof gpu.message,"GPU 加速已关闭");
   return rc;
  }
- if(gpu.restore_pending){snprintf(gpu.message,sizeof gpu.message,"Retry Disable to restore the previous clock first");return -3;}
+ if(gpu.restore_pending){snprintf(gpu.message,sizeof gpu.message,"请先再次点击“关闭加速”以恢复原频率。");return -3;}
  gpu.enabled=1;gpu.target=mhz;gpu.blocked=0;gpu.applied=0;gpu.reset_samples=0;gpu.recoveries=0;gpu.stable_samples=0;
  return gpu_poll(pid);
 }

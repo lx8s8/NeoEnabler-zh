@@ -83,6 +83,12 @@ static void check_bloodborne(const char *version, const char *issue) {
 }
 
 int main(int argc, char **argv) {
+    assert(!strcmp(zh_patch_text("尚无译文"), "尚无译文"));
+    assert(!strcmp(zh_patch_text("3840x2160 instead of 1920x2160"), "以 3840×2160 替代 1920×2160。"));
+    assert(strstr(zh_patch_text("【1.10 实验 · 沿用 1.09】Native 4K (PS4 Pro mode, requires 8 GiB enabled)"), "原生 4K"));
+    assert(!strcmp(gp_game_version("01.10", "01.09"), "01.10"));
+    assert(!strcmp(gp_game_version("01.00", "01.04"), "01.04"));
+    assert(strstr(game_edition_note("CUSA06592", "01.04"), "按 1.04 匹配"));
     (void)game_needs; (void)patch_sync;   /* helpers of the includes that this test does not use */
     assert(argc == 2);
     assert(!system("rm -rf " ROOT " && mkdir -p " PS_DIR));
@@ -141,16 +147,16 @@ int main(int argc, char **argv) {
     /* The collection starts in eboot.bin: turning off its last resolution turns off the other executables' ones, and
        a resolution of another executable turns on the eboot.bin one of the same name (else the first listed). */
     assert(gp_main_entry(c, nc, 3) == 0 && gp_main_entry(c, nc, 0) == -1 && gp_main_entry(c, nc, 4) == -1);
-    assert(!game_set_patch("CUSA99998", c[0].hash, 0, 1, msg, sizeof msg) && strstr(msg, ". A PS4 Pro patch for C is required for C2") && !strstr(msg, "C2 and"));
+    assert(!game_set_patch("CUSA99998", c[0].hash, 0, 1, msg, sizeof msg) && strstr(msg, "C 的 Pro 模式补丁是下列游戏的前置条件，已联动关闭 C2") && !strstr(msg, "C2、"));
     s = settings_read(&sl);
     assert(!gp_setting(s, sl, c[0].hash) && !gp_setting(s, sl, c[3].hash) && gp_setting(s, sl, c[4].hash) == 1); free(s);
-    assert(!game_set_patch("CUSA99998", c[2].hash, 1, 1, msg, sizeof msg) && strstr(msg, ". A PS4 Pro patch for C is required for C2, so 1440p (PS4 Pro mode) was enabled too"));
+    assert(!game_set_patch("CUSA99998", c[2].hash, 1, 1, msg, sizeof msg) && strstr(msg, "C 的 Pro 模式补丁是 C2 的前置条件，已同时开启 1440p （PS4 Pro 模式）。"));
     s = settings_read(&sl);
     assert(gp_setting(s, sl, c[0].hash) == 1 && !gp_setting(s, sl, c[1].hash) && gp_setting(s, sl, c[2].hash) == 1); free(s);
-    assert(!game_set_patch("CUSA99998", c[3].hash, 1, 1, msg, sizeof msg) && !strstr(msg, "also"));   /* eboot.bin already on */
+    assert(!game_set_patch("CUSA99998", c[3].hash, 1, 1, msg, sizeof msg) && !strstr(msg, "已同时开启"));   /* eboot.bin already on */
     s = settings_read(&sl);
     assert(gp_setting(s, sl, c[0].hash) == 1 && !gp_setting(s, sl, c[2].hash) && gp_setting(s, sl, c[3].hash) == 1); free(s);
-    assert(!game_set_patch("CUSA99998", c[1].hash, 1, 1, msg, sizeof msg) && !strstr(msg, "Also"));   /* eboot.bin switch */
+    assert(!game_set_patch("CUSA99998", c[1].hash, 1, 1, msg, sizeof msg) && !strstr(msg, "已同时开启"));   /* eboot.bin switch */
     s = settings_read(&sl);
     assert(!gp_setting(s, sl, c[0].hash) && gp_setting(s, sl, c[1].hash) == 1 && gp_setting(s, sl, c[3].hash) == 1); free(s);
     assert(!game_set_patch("CUSA99998", c[1].hash, 0, 1, msg, sizeof msg));
@@ -173,10 +179,10 @@ int main(int argc, char **argv) {
     assert(nc == 5 && !e[0].needs_8gib && e[1].needs_8gib && e[3].needs_8gib);
     assert(!game_set_patch("CUSA99997", e[2].hash, 1, 1, msg, sizeof msg));            /* no 8 GiB: eboot.bin without */
     s = settings_read(&sl); assert(gp_setting(s, sl, e[0].hash) == 1 && !gp_setting(s, sl, e[1].hash)); free(s);
-    assert(!game_set_patch("CUSA99997", e[3].hash, 1, 1, msg, sizeof msg) && strstr(msg, "C2 needs 8GB Mode from the start of the collection"));
+    assert(!game_set_patch("CUSA99997", e[3].hash, 1, 1, msg, sizeof msg) && strstr(msg, "C2 需要合集启动时就启用 8 GiB 模式"));
     s = settings_read(&sl);                                                            /* upgraded, Game 2 switched */
     assert(!gp_setting(s, sl, e[0].hash) && gp_setting(s, sl, e[1].hash) == 1 && !gp_setting(s, sl, e[2].hash) && gp_setting(s, sl, e[3].hash) == 1); free(s);
-    assert(!game_set_patch("CUSA99997", e[4].hash, 1, 1, msg, sizeof msg) && !strstr(msg, "enabled instead"));   /* already 8 GiB */
+    assert(!game_set_patch("CUSA99997", e[4].hash, 1, 1, msg, sizeof msg) && !strstr(msg, "已改为开启"));   /* already 8 GiB */
     assert(!game_set_patch("CUSA99997", e[2].hash, 1, 1, msg, sizeof msg));            /* back without 8 GiB: eboot.bin kept */
     s = settings_read(&sl); assert(gp_setting(s, sl, e[1].hash) == 1 && gp_setting(s, sl, e[2].hash) == 1); free(s);
     assert(!game_set_patch("CUSA99997", e[1].hash, 0, 1, msg, sizeof msg));            /* last eboot.bin off: all off */
@@ -253,7 +259,7 @@ int main(int argc, char **argv) {
     assert(!game_set_patch("CUSA99995", f[0].hash, 1, 1, msg, sizeof msg));
     assert(!game_set_patch("CUSA99995", f[2].hash, 1, 1, msg, sizeof msg));
     assert(!game_set_patch("CUSA99995", f[3].hash, 1, 1, msg, sizeof msg));
-    assert(!game_set_patch("CUSA99995", f[1].hash, 1, 1, msg, sizeof msg) && strstr(msg, "other frame rate entry"));
+    assert(!game_set_patch("CUSA99995", f[1].hash, 1, 1, msg, sizeof msg) && strstr(msg, "已关闭其他帧率选项"));
     s = settings_read(&sl);
     assert(gp_setting(s, sl, f[0].hash) == 0 && gp_setting(s, sl, f[1].hash) == 1 && gp_setting(s, sl, f[2].hash) == 1 &&
            gp_setting(s, sl, f[3].hash) == 1); free(s);
