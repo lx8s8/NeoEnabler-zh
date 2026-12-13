@@ -1,10 +1,10 @@
-/* GPL-3.0-only. Game patch sync: downloads the XMLs in xml/ of the NeoEnabler repository and merges their entries
+/* GPL-3.0-only. Game patch sync: downloads the XMLs in xml-zh/ of the NeoEnabler repository and merges their entries
    into every ps-patch-system file (/data/user/patches/xml_orbis/<TITLE ID>.xml) of the same game: the files whose
    entry Title matches, and the file of every title ID listed in the repository file's <TitleID> (regions and
    editions), which is created when missing. Files are backed up before the first change of each run. Needs log_line() and write_file() from the manager. With PS_NO_HTTP
    (host tests) the includer provides ps_get().
 
-   Change detection: the GitHub contents listing carries the git blob SHA of every file in xml/. A cache file
+   Change detection: the GitHub contents listing carries the git blob SHA of every file in xml-zh/. A cache file
    (PS_CACHE_DIR/PS_CACHE_NAME, one "<sha> <file name> <title IDs>" line per repository file) remembers the SHA each
    file had when it was last merged without errors, and the title IDs it feeds. A file is not downloaded or merged
    again only when its listed SHA equals the cached one and every listed file still contains NeoEnabler entries.
@@ -30,8 +30,8 @@
 #ifndef PS_BACKUP_ROOT
 #define PS_BACKUP_ROOT "/data/neo-enabler/xml-backup"
 #endif
-#define PS_LIST_URL "https://api.github.com/repos/gasb07/NeoEnabler/contents/xml?ref=main"
-#define PS_RAW_PREFIX "https://raw.githubusercontent.com/gasb07/NeoEnabler/"
+#define PS_LIST_URL "https://api.github.com/repos/lx8s8/NeoEnabler-zh/contents/xml-zh?ref=main"
+#define PS_RAW_PREFIX "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/"
 #define PS_MAX_FILE (16u << 20)
 #define PS_MAX_FILES 1024
 #define PS_MAX_BACKUPS 5
@@ -262,13 +262,6 @@ static int ps_listed_ids(const char *xml, size_t len, const char *repo_name, cha
     }
     const char *us = strrchr(repo_name, '_');
     if (!n && us && ps_title_file(us + 1)) snprintf(ids[n++], 16, "%s", us + 1);
-    /* The Chinese pack uses "NieR: Automata", upstream uses "NieR:Automata".
-       Map this edition by ID, without loosening title matching for other games. */
-    if (n < cap && !strcmp(repo_name, NIER_REPO_FILE) && xm_title_is(xml, len, "NieR:Automata", 13)) {
-        for (int i = 0; i < n; i++)
-            if (!strcmp(ids[i], ZH_NIER ".xml")) return n;
-        strcpy(ids[n++], ZH_NIER ".xml");
-    }
     return n;
 }
 
@@ -333,8 +326,11 @@ static void ps_apply(ps_result *r, const char *dir, const ps_file *files, int co
     r->games++;
     char ids[64][16];
     int nids = ps_listed_ids(xml, xml_len, repo_name, ids, 64), done[64] = {0};
-    /* Files of the same game by Title, under any title ID. */
+    /* The two HK editions have dedicated files. The explicit ID pass below
+       also handles existing bilingual files with the same title in other regions. */
+    int by_id = !strcmp(repo_name, ZH_NIER ".xml") || !strcmp(repo_name, "Bloodborne_" ZH_BLOODBORNE ".xml");
     for (int i = 0; i < count; i++) {
+        if (by_id || !strcmp(files[i].name, ZH_NIER ".xml") || !strcmp(files[i].name, ZH_BLOODBORNE ".xml")) continue;
         if (!xm_title_is(xml, xml_len, files[i].title, strlen(files[i].title))) continue;
         for (int k = 0; k < nids; k++) done[k] |= !strcmp(ids[k], files[i].name);
         ps_apply_target(r, dir, files[i].name, repo_name, xml, xml_len);
@@ -376,10 +372,6 @@ static int ps_ids_csv(const char *xml, size_t len, const char *repo_name, char *
 
 static int ps_cache_files_ready(const ps_cache_ent *c, const ps_file *files, int count, char *why, size_t cap) {
     if (!c->ids[0]) { snprintf(why, cap, "its title IDs are not cached yet"); return 0; }
-    if (!strcmp(c->name, NIER_REPO_FILE) && !strstr(c->ids, ZH_NIER)) {
-        snprintf(why, cap, "the cache predates " ZH_NIER);
-        return 0;
-    }
     for (const char *p = c->ids; *p;) {
         const char *comma = strchr(p, ',');
         size_t n = comma ? (size_t)(comma - p) : strlen(p);
@@ -567,7 +559,7 @@ static char *ps_get(const char *url, size_t *len) {
 }
 #endif
 
-/* Downloads the repository's xml/ folder and merges it into the patch system files. Each step is logged; the caller
+/* Downloads the repository's xml-zh/ folder and merges it into the patch system files. Each step is logged; the caller
    logs the summary in r->message. */
 static void patch_sync(ps_result *r) {
     memset(r, 0, sizeof(*r));

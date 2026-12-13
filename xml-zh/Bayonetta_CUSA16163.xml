@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Patch>
+  <TitleID>
+    <ID>CUSA16163</ID>
+    <ID>CUSA16113</ID>
+    <ID>CUSA18833</ID>
+    <ID>CUSA18650</ID>
+  </TitleID>
+  <Metadata Title="猎天使魔女 (Bayonetta)" Name="4K（PS4 Pro 模式）" NeoRequires="pro" Note="将分辨率从 1440p 提升至 2160p。此游戏使用 VRR 会导致过场动画异常，请关闭 VRR。" Author="Criminal" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x00e8b5de" Value="000f0000" />
+      <Line Type="bytes" Address="0x00e8b5e4" Value="70080000" />
+    </PatchList>
+  </Metadata>
+</Patch>

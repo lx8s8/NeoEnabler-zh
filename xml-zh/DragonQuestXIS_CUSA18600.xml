@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Patch>
+  <TitleID>
+    <ID>CUSA18600</ID>
+    <ID>CUSA19120</ID>
+  </TitleID>
+  <Metadata Title="勇者斗恶龙 XI S (DRAGON QUEST XI S)" Name="1440p（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下以 2560×1440 渲染、3840×2160 输出，原 Pro 模式为 1080p。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x20bd279" Value="eb0f" />
+      <Line Type="bytes" Address="0x609dc0" Value="c5fa5a0514160000e903160000" />
+      <Line Type="bytes" Address="0x60b3d0" Value="488d35a9aefe04e98d5feb0055558542" />
+      <Line Type="bytes" Address="0x14c135e" Value="e95d8a14ff" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="勇者斗恶龙 XI S (DRAGON QUEST XI S)" Name="1620p（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下以 2880×1620 渲染、3840×2160 输出，原 Pro 模式为 1080p。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x20bd279" Value="eb0f" />
+      <Line Type="bytes" Address="0x609dc0" Value="c5fa5a0514160000e903160000" />
+      <Line Type="bytes" Address="0x60b3d0" Value="488d35a9aefe04e98d5feb0000009642" />
+      <Line Type="bytes" Address="0x14c135e" Value="e95d8a14ff" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="勇者斗恶龙 XI S (DRAGON QUEST XI S)" Name="1800p（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下以 3200×1800 渲染、3840×2160 输出，原 Pro 模式为 1080p。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x20bd279" Value="eb0f" />
+      <Line Type="bytes" Address="0x609dc0" Value="c5fa5a0514160000e903160000" />
+      <Line Type="bytes" Address="0x60b3d0" Value="488d35a9aefe04e98d5feb00abaaa642" />
+      <Line Type="bytes" Address="0x14c135e" Value="e95d8a14ff" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="勇者斗恶龙 XI S (DRAGON QUEST XI S)" Name="原生 4K（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下以 3840×2160 渲染并输出，原 Pro 模式为 1080p。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x20bd279" Value="eb0f" />
+    </PatchList>
+  </Metadata>
+</Patch>

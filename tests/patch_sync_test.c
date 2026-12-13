@@ -420,36 +420,28 @@ int main(int argc, char **argv) {
     patch_sync(&r);
     assert(r.skipped == 1);
 
-    listing = "[{\"sha\":\"0123456789012345678901234567890123456789\",\"download_url\":\""
-              PS_RAW_PREFIX "main/xml/NieRAutomata_CUSA04480.xml\"}]";
-    put("patch-sync-cache.txt", "0123456789012345678901234567890123456789 NieRAutomata_CUSA04480.xml CUSA04480,CUSA04551\n");
-    put("CUSA06592.xml", "<Patch><Metadata Title=\"尼尔：机械纪元 (NieR: Automata)\" Name=\"离线解锁真结局 E\" "
-                         "AppVer=\"mask\"><PatchList/></Metadata></Patch>");
-    patch_sync(&r);
-    assert(!r.errors && r.files_updated == 1);
-    s = get(test_dir, "CUSA06592.xml", &n);
-    gp_patch entries[8];
-    assert(s && strstr(s, "离线解锁真结局 E"));
-    assert(gp_list(s, n, "CUSA06592.xml", "01.00", entries, 8) == 1 && !entries[0].resolution);
-    assert(gp_list(s, n, "CUSA06592.xml", "01.04", entries, 8) == 1 && !entries[0].resolution);
-    assert(gp_list(s, n, "CUSA06592.xml", "01.06", entries, 8) == 4);
-    free(s);
-    patch_sync(&r);
-    assert(r.skipped == 1);
-
-    /* The packaged version alias is conditional on an actual 01.04 source. */
-    const char *fixture = "<Patch><Metadata Title=\"NieR:Automata\" AppVer=\"01.04\" Name=\"Test\" "
-                          "AppElf=\"eboot.bin\" NeoRequires=\"pro\"><PatchList/></Metadata></Patch>";
-    char *expanded, *again;
-    size_t expanded_len, again_len;
-    assert(edition_xml("CUSA06592.xml", fixture, strlen(fixture), &expanded, &expanded_len) == 1);
-    assert(gp_list(expanded, expanded_len, "CUSA06592.xml", "01.04", entries, 8) == 1);
-    assert(gp_list(expanded, expanded_len, "CUSA06592.xml", "01.00", entries + 1, 7) == 1);
-    assert(gp_list(expanded, expanded_len, "CUSA06592.xml", "1.00", entries + 2, 6) == 1);
-    assert(entries[1].resolution && strcmp(entries[0].hash, entries[1].hash));
-    assert(strcmp(entries[1].hash, entries[2].hash));
-    assert(edition_xml("CUSA06592.xml", expanded, expanded_len, &again, &again_len) == 0 && !again);
-    free(expanded);
+    /* HK gets only its explicitly listed, localized 1.04 patch. A higher
+       VERSION in a repack and a normal APP_VER must select the same hashes. */
+    size_t hk_len;
+    char *hk = slurp("xml-zh/CUSA06592.xml", &hk_len);
+    assert(hk);
+    gp_patch entries[8], repack[8];
+    assert(gp_list(hk, hk_len, "CUSA06592.xml", gp_game_version("01.04", "01.00"), entries, 8) == 4);
+    assert(gp_list(hk, hk_len, "CUSA06592.xml", gp_game_version("01.00", "01.04"), repack, 8) == 4);
+    assert(!entries[0].resolution && !strcmp(entries[0].hash, "9b642616"));
+    for (int i = 1; i < 4; i++)
+        assert(entries[i].resolution && !strcmp(entries[i].hash, repack[i].hash));
+    assert(gp_list(hk, hk_len, "CUSA06592.xml", "1.04", entries, 8) == 4);
+    assert(gp_list(hk, hk_len, "CUSA06592.xml", "01.00", entries, 8) == 1);
+    assert(gp_list(hk, hk_len, "CUSA06592.xml", "01.06", entries, 8) == 1);
+    assert(gp_list(hk, hk_len, "CUSA06592.xml", "01.07", entries, 8) == 1);
+    ps_file foreign = { .name = "CUSA04480.xml", .title = "尼尔：机械纪元 (NieR: Automata)" };
+    memset(&r, 0, sizeof r);
+    ps_apply(&r, test_dir, &foreign, 1, "CUSA06592.xml", hk, hk_len);
+    assert(!r.errors && r.files_created == 1 && !r.files_updated);
+    ps_apply(&r, test_dir, &foreign, 1, "CUSA06592.xml", hk, hk_len);
+    assert(!r.errors && r.files_unchanged == 1 && !r.files_updated);
+    free(hk);
 
     char cmd[600]; snprintf(cmd, sizeof(cmd), "rm -rf '%s'", root);
     assert(!system(cmd));

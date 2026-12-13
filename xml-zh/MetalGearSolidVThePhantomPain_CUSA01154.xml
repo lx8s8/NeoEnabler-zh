@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Patch>
+  <TitleID>
+    <ID>CUSA01154</ID>
+    <ID>CUSA01099</ID>
+    <ID>CUSA01140</ID>
+  </TitleID>
+  <Metadata Title="合金装备 5：幻痛 (METAL GEAR SOLID V: THE PHANTOM PAIN)" Name="1440p（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下以 2560×1440 原生渲染、3840×2160 输出，原为 2560×1440 棋盘格渲染。不使用抗锯齿。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.16" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x2bd15e8" Value="000a0000a0050000" />
+      <Line Type="bytes" Address="0x9822d3" Value="e828dd00039090" />
+      <Line Type="bytes" Address="0x3990000" Value="4c8d75a0c745c800000000c3" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="合金装备 5：幻痛 (METAL GEAR SOLID V: THE PHANTOM PAIN)" Name="1620p（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下以 2880×1620 原生渲染、3840×2160 输出，原为 2560×1440 棋盘格渲染。不使用抗锯齿。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.16" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x2bd15e8" Value="400b000054060000" />
+      <Line Type="bytes" Address="0x9822d3" Value="e828dd00039090" />
+      <Line Type="bytes" Address="0x3990000" Value="4c8d75a0c745c800000000c3" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="合金装备 5：幻痛 (METAL GEAR SOLID V: THE PHANTOM PAIN)" Name="1800p（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下以 3200×1800 原生渲染、3840×2160 输出，原为 2560×1440 棋盘格渲染。不使用抗锯齿。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.16" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x2bd15e8" Value="800c000008070000" />
+      <Line Type="bytes" Address="0x9822d3" Value="e828dd00039090" />
+      <Line Type="bytes" Address="0x3990000" Value="4c8d75a0c745c800000000c3" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="合金装备 5：幻痛 (METAL GEAR SOLID V: THE PHANTOM PAIN)" Name="原生 4K（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下以 3840×2160 原生渲染、3840×2160 输出，原为 2560×1440 棋盘格渲染。不使用抗锯齿。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.16" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x2bd15e8" Value="000f000070080000" />
+      <Line Type="bytes" Address="0x9822d3" Value="e828dd00039090" />
+      <Line Type="bytes" Address="0x3990000" Value="4c8d75a0c745c800000000c3" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="合金装备 5：幻痛 (METAL GEAR SOLID V: THE PHANTOM PAIN)" Name="棋盘格 4K（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下使用 3840×2160 棋盘格渲染，原为 2560×1440 棋盘格渲染。保留原有抗锯齿。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.16" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x2bd15e8" Value="8007000070080000" />
+      <Line Type="bytes" Address="0x3990000" Value="" />
+    </PatchList>
+  </Metadata>
+</Patch>

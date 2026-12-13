@@ -1,0 +1,50 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Patch>
+  <TitleID>
+    <ID>CUSA06592</ID>
+  </TitleID>
+  <Metadata Title="尼尔：机械纪元 (NieR: Automata)" Name="离线解锁真结局 E" Note="无需联网即可触发并获得真结局 E。" Author="Lance McDonald (manfightdragon)" PatchVer="1.0" AppVer="mask" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="mask" Address="83 bf 28 78" Value="b001c390" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="尼尔：机械纪元 (NieR: Automata)" Name="【港版 1.04 专用】1440p（实验 v1）" NeoRequires="pro" Note="港版 CUSA06592 标准版与整合包均按 1.04 匹配，目标 2560×1440。整合包已在 PS5 Pro 空间站短测，标准版待实测。需 Pro 模式。三档只选一项，切换后彻底退出游戏再启动。" Author="gasb07 / grinard0 / NeoEnabler-zh" PatchVer="1.0" AppVer="01.04,1.04" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0xa2cb0d" Value="41bf000a0000" />
+      <Line Type="bytes" Address="0xa2cb18" Value="41bea0050000" />
+      <Line Type="bytes" Address="0xa2cb1e" Value="bb000a0000" />
+      <Line Type="bytes" Address="0x107af58" Value="41bfa0050000" />
+      <Line Type="bytes" Address="0x107af5e" Value="41bc000a0000" />
+      <Line Type="bytes" Address="0xb96823" Value="488d990000002e" />
+      <Line Type="bytes" Address="0xb96961" Value="bb0000d047" />
+      <Line Type="bytes" Address="0x178c200" Value="48833c2540d8ea01007405e910f575ff4883c408e9238728ff" />
+      <Line Type="bytes" Address="0xa1492d" Value="e8ce78d700" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="尼尔：机械纪元 (NieR: Automata)" Name="【港版 1.04 专用】1620p（实验 v1）" NeoRequires="pro" Note="港版 CUSA06592 标准版与整合包均按 1.04 匹配，目标 2880×1620。整合包已在 PS5 Pro 空间站短测，标准版待实测。需 Pro 模式。三档只选一项，切换后彻底退出游戏再启动。" Author="gasb07 / grinard0 / NeoEnabler-zh" PatchVer="1.0" AppVer="01.04,1.04" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0xa2cb0d" Value="41bf400b0000" />
+      <Line Type="bytes" Address="0xa2cb18" Value="41be54060000" />
+      <Line Type="bytes" Address="0xa2cb1e" Value="bb400b0000" />
+      <Line Type="bytes" Address="0x107af58" Value="41bf54060000" />
+      <Line Type="bytes" Address="0x107af5e" Value="41bc400b0000" />
+      <Line Type="bytes" Address="0xb96823" Value="488d990000002e" />
+      <Line Type="bytes" Address="0xb96961" Value="bb0000d047" />
+      <Line Type="bytes" Address="0x178c200" Value="48833c2540d8ea01007405e910f575ff4883c408e9238728ff" />
+      <Line Type="bytes" Address="0xa1492d" Value="e8ce78d700" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="尼尔：机械纪元 (NieR: Automata)" Name="【港版 1.04 专用】1800p（实验 v1）" NeoRequires="pro" Note="港版 CUSA06592 标准版与整合包均按 1.04 匹配，目标 3200×1800。整合包已在 PS5 Pro 空间站短测，标准版待实测。需 Pro 模式。三档只选一项，切换后彻底退出游戏再启动。" Author="gasb07 / grinard0 / NeoEnabler-zh" PatchVer="1.0" AppVer="01.04,1.04" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0xa2cb0d" Value="41bf800c0000" />
+      <Line Type="bytes" Address="0xa2cb18" Value="41be08070000" />
+      <Line Type="bytes" Address="0xa2cb1e" Value="bb800c0000" />
+      <Line Type="bytes" Address="0x107af58" Value="41bf08070000" />
+      <Line Type="bytes" Address="0x107af5e" Value="41bc800c0000" />
+      <Line Type="bytes" Address="0xb96823" Value="488d990000002e" />
+      <Line Type="bytes" Address="0xb96961" Value="bb0000d047" />
+      <Line Type="bytes" Address="0x178c200" Value="48833c2540d8ea01007405e910f575ff4883c408e9238728ff" />
+      <Line Type="bytes" Address="0xa1492d" Value="e8ce78d700" />
+    </PatchList>
+  </Metadata>
+</Patch>

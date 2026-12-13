@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Patch>
+  <TitleID>
+    <ID>CUSA02152</ID>
+    <ID>CUSA01939</ID>
+  </TitleID>
+  <Metadata Title="中土世界：暗影魔多 年度版 (Middle-earth: Shadow of Mordor - Game of the Year Edition)" Name="1440p（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下使用游戏内画质模式，以 2560×1440 渲染，该模式原为 1080p。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.05" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1bc4c74" Value="abaa2a3f" />
+      <Line Type="bytes" Address="0x468890" Value="c5fa10834cc802000f1f8400000000000f1f4000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="中土世界：暗影魔多 年度版 (Middle-earth: Shadow of Mordor - Game of the Year Edition)" Name="1620p（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下使用游戏内画质模式，以 2880×1620 渲染，该模式原为 1080p。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.05" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1bc4c74" Value="0000403f" />
+      <Line Type="bytes" Address="0x468890" Value="c5fa10834cc802000f1f8400000000000f1f4000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="中土世界：暗影魔多 年度版 (Middle-earth: Shadow of Mordor - Game of the Year Edition)" Name="1800p（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下使用游戏内画质模式，以 3200×1800 渲染，该模式原为 1080p。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.05" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1bc4c74" Value="5555553f" />
+      <Line Type="bytes" Address="0x468890" Value="c5fa10834cc802000f1f8400000000000f1f4000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="中土世界：暗影魔多 年度版 (Middle-earth: Shadow of Mordor - Game of the Year Edition)" Name="原生 4K（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下使用游戏内画质模式，以 3840×2160 渲染，该模式原为 1080p。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.05" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1bc4c74" Value="0000803f" />
+      <Line Type="bytes" Address="0x468890" Value="c5fa10834cc802000f1f8400000000000f1f4000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="中土世界：暗影魔多 年度版 (Middle-earth: Shadow of Mordor - Game of the Year Edition)" Name="解锁 60 FPS" Note="将引擎目标帧率从 30 帧提高至 60 帧。" Author="Jao" PatchVer="1.0" AppVer="01.05" AppElf="eboot.bin">
+    <PatchList>
+      <Line Value="00" Address="0x00463f0c" Type="bytes" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="中土世界：暗影魔多 年度版 (Middle-earth: Shadow of Mordor - Game of the Year Edition)" Name="120 帧" NeoRequires="120hz" Note="可突破 60 帧，最高 120 帧，实际帧率取决于场景和分辨率。勾选后管理器将为游戏开启 120 Hz 输出，显示设备须支持 120 Hz。可独立使用或搭配任一分辨率档位。基于 Jao 的 60 帧补丁。同一时间只能启用一个帧率选项。" Author="Jao" PatchVer="1.0" AppVer="01.05" AppElf="eboot.bin">
+    <PatchList>
+      <Line Value="00" Address="0x00463f0c" Type="bytes" />
+    </PatchList>
+  </Metadata>
+</Patch>

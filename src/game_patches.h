@@ -192,6 +192,8 @@ static inline int gp_main_elf(const gp_patch *p) { return !strcasecmp(p->elf, "e
    ("Uncharted 2: Among Thieves - 1440p (PS4 Pro mode)" -> "1440p"), so entries of two games of a collection pair up. */
 static inline int gp_same_resolution(const char *a, const char *b) {
     const char *ea = strstr(a, " (PS4 Pro mode"), *eb = strstr(b, " (PS4 Pro mode");
+    if (!ea) ea = strstr(a, "（PS4 Pro 模式");
+    if (!eb) eb = strstr(b, "（PS4 Pro 模式");
     if (!ea || !eb) return !strcmp(a, b);
     for (const char *s = a; (s = strstr(s, " - ")) && s < ea; s += 3) a = s + 3;
     for (const char *s = b; (s = strstr(s, " - ")) && s < eb; s += 3) b = s + 3;

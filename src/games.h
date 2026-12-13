@@ -216,9 +216,9 @@ static gp_patch *game_patches(const char *tid, const char *ver, int *n) {
    patch system actually reads. Do not change the lookup key or the hash. */
 static const char *game_edition_note(const char *tid, const char *version) {
     if (!strcmp(tid, ZH_NIER) && (!strcmp(version, "01.04") || !strcmp(version, "1.04")))
-        return "当前按 1.04 匹配补丁。1.06 和 1.07 的分辨率选项不适用于此版本。";
+        return "标准版和整合包均按 1.04 匹配。三档仅选一项。整合包已短测，标准版待实测。";
     if (!strcmp(tid, ZH_NIER) && (!strcmp(version, "01.00") || !strcmp(version, "1.00")))
-        return "港版整合包标注 1.04，系统显示 1.00。需核对港版 1.04 游戏程序。";
+        return "当前只读到 1.00。港版分辨率补丁需要游戏或更新元数据为 1.04。";
     if (!strcmp(tid, ZH_BLOODBORNE) && (!strcmp(version, "01.10") || !strcmp(version, "1.10")))
         return "1.10 实验选项沿用 1.09 配置。四档已在一份整合版上测试，其他 MOD 组合仍需验证。";
     return NULL;

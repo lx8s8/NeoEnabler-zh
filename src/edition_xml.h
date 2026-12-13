@@ -6,15 +6,13 @@
 
 #define ZH_BLOODBORNE "CUSA03023"
 #define ZH_NIER "CUSA06592"
-#define NIER_REPO_FILE "NieRAutomata_CUSA04480.xml"
 
 typedef struct {
     const char *file, *title, *source, *versions, *label;
 } edition_rule;
 
 static const edition_rule editions[] = {
-    { ZH_BLOODBORNE ".xml", "Bloodborne", "01.09", "01.10,1.10", "【1.10 实验 · 沿用 1.09】" },
-    { ZH_NIER ".xml", "NieR:Automata", "01.04", "01.00,1.00", "【1.04 整合版 · 系统 1.00】" }
+    { ZH_BLOODBORNE ".xml", "Bloodborne", "01.09", "01.10,1.10", "【1.10 实验 · 沿用 1.09】" }
 };
 
 static const edition_rule *edition_for(const char *file) {
@@ -49,8 +47,7 @@ static int edition_target(const xm_block *b, const edition_rule *rule) {
     return 0;
 }
 
-/* Only use the designated source. In particular, 01.06/01.07 of NieR
-   have different layouts and cannot stand in for a 01.04 installation. */
+/* NieR 1.04 is selected by the higher SFO version and never aliased to 1.00. */
 static int edition_xml(const char *file, const char *xml, size_t len, char **out, size_t *out_len) {
     *out = NULL;
     *out_len = len;

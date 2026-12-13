@@ -89,6 +89,8 @@ int main(int argc, char **argv) {
     assert(!strcmp(gp_game_version("01.10", "01.09"), "01.10"));
     assert(!strcmp(gp_game_version("01.00", "01.04"), "01.04"));
     assert(strstr(game_edition_note("CUSA06592", "01.04"), "按 1.04 匹配"));
+    assert(gp_same_resolution("神秘海域 1 - 1440p（PS4 Pro 模式）", "神秘海域 2 - 1440p（PS4 Pro 模式）"));
+    assert(!gp_same_resolution("神秘海域 1 - 1440p（PS4 Pro 模式）", "神秘海域 2 - 1800p（PS4 Pro 模式）"));
     (void)game_needs; (void)patch_sync;   /* helpers of the includes that this test does not use */
     assert(argc == 2);
     assert(!system("rm -rf " ROOT " && mkdir -p " PS_DIR));

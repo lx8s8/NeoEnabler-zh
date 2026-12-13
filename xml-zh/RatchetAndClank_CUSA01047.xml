@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Patch>
+  <TitleID>
+    <ID>CUSA01047</ID>
+    <ID>CUSA01073</ID>
+    <ID>CUSA01928</ID>
+    <ID>CUSA02020</ID>
+    <ID>CUSA02772</ID>
+  </TitleID>
+  <Metadata Title="瑞奇与叮当 (Ratchet and Clank)" Name="1728p（PS4 Pro 模式）" Note="PS4 Pro 模式下以 3072×1728 渲染，原渲染分辨率为 2560×1440，输出为 3840×2160。游戏仅支持这些档位，现用 1728p 和 1872p 替代 1620p 和 1800p。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.09" AppElf="eboot.bin" NeoRequires="pro">
+    <PatchList>
+      <Line Type="bytes" Address="0x1aee1ee" Value="000c0000c0060000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="瑞奇与叮当 (Ratchet and Clank)" Name="1872p（PS4 Pro 模式）" Note="PS4 Pro 模式下以 3328×1872 渲染，原渲染分辨率为 2560×1440，输出为 3840×2160。游戏仅支持这些档位，现用 1728p 和 1872p 替代 1620p 和 1800p。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.09" AppElf="eboot.bin" NeoRequires="pro">
+    <PatchList>
+      <Line Type="bytes" Address="0x1aee1ee" Value="000d000050070000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="瑞奇与叮当 (Ratchet and Clank)" Name="原生 4K（PS4 Pro 模式）" Note="PS4 Pro 模式下以 3840×2160 渲染，原渲染分辨率为 2560×1440，输出为 3840×2160。游戏仅支持这些档位，现用 1728p 和 1872p 替代 1620p 和 1800p。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.09" AppElf="eboot.bin" NeoRequires="pro">
+    <PatchList>
+      <Line Type="bytes" Address="0x1aee1ee" Value="000f000070080000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="瑞奇与叮当 (Ratchet and Clank)" Name="解锁 60 FPS" Note="解除 30 帧限制。可独立使用或搭配任一分辨率档位。采用 illusion 的 60 帧补丁。" Author="illusion" PatchVer="1.0" AppVer="01.09" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x01b23444" Value="4d69fc48010000" />
+      <Line Type="bytes" Address="0x01b2344b" Value="6641c7461e803f" />
+    </PatchList>
+  </Metadata>
+</Patch>

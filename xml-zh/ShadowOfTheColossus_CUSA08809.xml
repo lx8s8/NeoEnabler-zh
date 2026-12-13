@@ -1,0 +1,69 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Patch>
+  <TitleID>
+    <ID>CUSA08804</ID>
+    <ID>CUSA08809</ID>
+    <ID>CUSA08034</ID>
+  </TitleID>
+  <Metadata Title="旺达与巨像 (Shadow of the Colossus)" Name="1620p（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 画质模式下以 2880×1620 渲染，输出仍为 3840×2160。使用原始内存分配，无需 8 GiB 模式。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x495d5b" Value="41bd400b0000" />
+      <Line Type="bytes" Address="0x495d76" Value="41bf54060000" />
+      <Line Type="bytes" Address="0x49b760" Value="b80000003c" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="旺达与巨像 (Shadow of the Colossus)" Name="1800p（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 画质模式下以 3200×1800 渲染，输出仍为 3840×2160。使用原始内存分配，无需 8 GiB 模式。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x495d5b" Value="41bd800c0000" />
+      <Line Type="bytes" Address="0x495d76" Value="41bf08070000" />
+      <Line Type="bytes" Address="0x49b760" Value="b80000003c" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="旺达与巨像 (Shadow of the Colossus)" Name="原生 4K（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 画质模式下以 3840×2160 渲染，输出仍为 3840×2160。使用原始内存分配，无需 8 GiB 模式。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x495d5b" Value="41bd000f0000" />
+      <Line Type="bytes" Address="0x495d76" Value="41bf70080000" />
+      <Line Type="bytes" Address="0x49b760" Value="b800008044" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="旺达与巨像 (Shadow of the Colossus)" Name="调试菜单" Author="illusion" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x004244f8" Value="e9f0000000" />
+      <Line Type="bytes" Address="0x004245ed" Value="488b03" />
+      <Line Type="bytes" Address="0x004245f0" Value="483b4308" />
+      <Line Type="bytes" Address="0x004245f4" Value="c6053589dd0200" />
+      <Line Type="bytes" Address="0x004245fb" Value="e9fffeffff" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="旺达与巨像 (Shadow of the Colossus)" Name="跳过启动标志和演示画面" Author="illusion" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x032fae20" Value="01" />
+      <Line Type="bytes" Address="0x008c95bc" Value="c683c000000001" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="旺达与巨像 (Shadow of the Colossus)" Name="解锁 60 FPS" Author="illusion" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x01390090" Value="31c0c3" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="旺达与巨像 (Shadow of the Colossus)" Name="调试菜单" Author="illusion" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x004244f8" Value="e9f0000000" />
+      <Line Type="bytes" Address="0x004245ed" Value="488b03" />
+      <Line Type="bytes" Address="0x004245f0" Value="483b4308" />
+      <Line Type="bytes" Address="0x004245f4" Value="c6053589dd0200" />
+      <Line Type="bytes" Address="0x004245fb" Value="e9fffeffff" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="旺达与巨像 (Shadow of the Colossus)" Name="跳过启动标志和演示画面" Author="illusion" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x032fae20" Value="01" />
+      <Line Type="bytes" Address="0x008c95bc" Value="c683c000000001" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="旺达与巨像 (Shadow of the Colossus)" Name="解锁 60 FPS" Author="illusion" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x01390090" Value="31c0c3" />
+    </PatchList>
+  </Metadata>
+</Patch>

@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Patch>
+  <TitleID>
+    <ID>CUSA06166</ID>
+    <ID>CUSA06164</ID>
+    <ID>CUSA08974</ID>
+    <ID>CUSA08975</ID>
+  </TitleID>
+  <Metadata Title="恶灵附身 2 (The Evil Within® 2)" Name="1620p（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下以 2880×1620 渲染。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.05" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x112d97e" Value="ba1500000090" />
+      <Line Type="bytes" Address="0x112d0be" Value="8d9100030000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="恶灵附身 2 (The Evil Within® 2)" Name="1800p（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下以 3200×1800 渲染。只选一个分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.05" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x112d97e" Value="ba1400000090" />
+      <Line Type="bytes" Address="0x112d0be" Value="8d9100030000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="恶灵附身 2 (The Evil Within® 2)" Name="原生 4K（PS4 Pro 模式，需 8 GiB）" NeoRequires="pro,8gib" Note="PS4 Pro 模式下以 3840×2160 渲染。只选一个分辨率档位。需要 NeoEnabler 和 8 GiB 模式。" Author="gasb07" PatchVer="1.0" AppVer="01.05" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x112d97e" Value="ba1000000090" />
+      <Line Type="bytes" Address="0x112d0be" Value="8d91e8050000" />
+    </PatchList>
+  </Metadata>
+</Patch>
