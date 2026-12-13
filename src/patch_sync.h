@@ -330,7 +330,8 @@ static void ps_apply(ps_result *r, const char *dir, const ps_file *files, int co
     int nids = ps_listed_ids(xml, xml_len, repo_name, ids, 64), done[64] = {0};
     /* The HK editions have dedicated files. For the Asian Drake collection
        also require an explicit title ID, even if an existing file matches by title. */
-    int by_id = !strcmp(repo_name, ZH_NIER ".xml") || !strcmp(repo_name, "Bloodborne_" ZH_BLOODBORNE ".xml");
+    int by_id = !strcmp(repo_name, ZH_NIER ".xml") || !strcmp(repo_name, "Bloodborne_" ZH_BLOODBORNE ".xml")
+                || !strcmp(repo_name, "CUSA01399.xml");
     for (int i = 0; i < count; i++) {
         if (by_id || !strcmp(files[i].name, ZH_NIER ".xml") || !strcmp(files[i].name, ZH_BLOODBORNE ".xml") ||
             !strcmp(files[i].name, "CUSA01399.xml")) continue;

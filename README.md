@@ -12,7 +12,11 @@
 | [尼尔：机械纪元 · 港版](https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/CUSA06592.xml) | CUSA06592 | 1.04 | 1440p、1620p、1800p | 整合包三档已短测。支持界面显示 1.00、元数据为 1.04 的版本。标准版待实测 |
 | [神秘海域：德雷克合集 · 亚洲版](https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/assets/CUSA01399.xml) | CUSA01399 | 1.02 | 每部有 1440p、1620p、1800p、4K、4K（8 GiB） | PS5 Pro 三部均已短测 1440p，第一部另测普通 4K。其余档位待验证 |
 
-其他游戏与上游一致。[完整中文游戏表](docs/GAMES-zh.md) · [上游实测记录](docs/COMPATIBILITY.md) · [中文 XML](xml-zh/) · [上游 XML](xml/)
+其他游戏随上游 XML 自动同步汉化。中文库每 6 小时检查一次更新，保留表中三个本地适配版本。新条目通过校验后会自动进入[中文全量包](https://github.com/lx8s8/ps-patch-system-zh/releases/latest/download/patch1-zh.zip)。
+
+[完整中文游戏表](docs/GAMES-zh.md) · [上游实测记录](docs/COMPATIBILITY.md) · [中文 XML](xml-zh/) · [上游 XML](xml/)
+
+[自动同步记录](../../actions/workflows/sync-xml.yml) · [维护与校对](docs/XML-SYNC.md)
 
 ## 使用
 

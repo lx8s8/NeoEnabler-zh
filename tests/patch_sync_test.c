@@ -70,8 +70,8 @@ static char *ps_get(const char *url, size_t *len) {
     return buf;
 }
 
-typedef struct { char name[64]; char *xml; size_t len; char title[96]; char id[16]; } repo_file;
-static repo_file repo[64];
+typedef struct { char name[96]; char *xml; size_t len; char title[192]; char id[16]; } repo_file;
+static repo_file repo[PS_MAX_FILES];
 static int repo_count;
 
 static void load_repo(void) {
@@ -80,8 +80,8 @@ static void load_repo(void) {
     while ((e = readdir(d))) {
         size_t n = strlen(e->d_name);
         if (n < 4 || strcmp(e->d_name + n - 4, ".xml")) continue;
+        assert(repo_count < PS_MAX_FILES && n < sizeof(repo[0].name));
         repo_file *f = &repo[repo_count++];
-        assert(repo_count < 64 && n < sizeof(f->name));
         strcpy(f->name, e->d_name);
         char path[512]; snprintf(path, sizeof(path), "%s/%s", repo_dir, f->name);
         f->xml = slurp(path, &f->len);
@@ -109,7 +109,7 @@ static void check_repo(void) {
         xm_block a, b; int entries = 0;
         for (size_t p = 0; xm_next(f->xml, f->len, p, &a); p = a.end, entries++) {
             if (!a.title || !a.name || !a.ver) { fprintf(stderr, "%s: entry without Title, Name or AppVer\n", f->name); exit(1); }
-            if (!entries) { memcpy(f->title, a.title, a.title_len); f->title[a.title_len] = 0; }
+            if (!entries) { assert(a.title_len < sizeof f->title); memcpy(f->title, a.title, a.title_len); f->title[a.title_len] = 0; }
             for (size_t q = a.end; xm_next(f->xml, f->len, q, &b); q = b.end) {
                 size_t ael, bel; const char *ae = xm_elf(&a, &ael), *be = xm_elf(&b, &bel);
                 if (xm_same(ae, ael, be, bel) && !xm_same(a.title, a.title_len, b.title, b.title_len)) { fprintf(stderr, "%s: mixed Titles\n", f->name); exit(1); }
@@ -278,7 +278,7 @@ static void check_original(int argc, char **argv) {
     repo_file *g = &repo[0];
     xm_block first;
     assert(xm_next(g->xml, g->len, 0, &first));
-    char old[4096], upper[96];
+    char old[4096], upper[sizeof g->title];
     for (size_t i = 0; i <= strlen(g->title); i++) upper[i] = (char)toupper((unsigned char)g->title[i]);
     const char *titles[2] = { g->title, upper }, *names[2] = { "CUSA90001.xml", "CUSA90002.xml" };
     for (int i = 0; i < 2; i++) {
@@ -310,7 +310,7 @@ static void check_original(int argc, char **argv) {
     for (int i = 0; i < 2; i++) orig[i] = get(test_dir, names[i], &orig_len[i]);
 
     /* Every title ID listed by every repository file. */
-    char ids[64][64][16]; int nids[64], total_ids = 0;
+    static char ids[PS_MAX_FILES][64][16]; int nids[PS_MAX_FILES], total_ids = 0;
     for (int i = 0; i < repo_count; i++) { nids[i] = ps_listed_ids(repo[i].xml, repo[i].len, repo[i].name, ids[i], 64); assert(nids[i] > 0); total_ids += nids[i]; }
 
     /* First run: both files of the first game merged and backed up, a file created for every listed title ID. */

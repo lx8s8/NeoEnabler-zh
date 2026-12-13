@@ -1,0 +1,69 @@
+name: 同步 NeoEnabler 中文补丁
+
+on:
+  schedule:
+    - cron: "33 5,11,17,23 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sync-xml.yml
+      - tools/localize_xml.py
+      - tools/*-zh.json
+      - src/patch_text_zh.h
+      - assets/CUSA01399.xml
+      - xml-zh/CUSA06592.xml
+      - xml-zh/Bloodborne_CUSA03023.xml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neo-xml-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'lx8s8/NeoEnabler-zh' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: 读取英文补丁快照
+        uses: actions/checkout@v4
+        with:
+          repository: gasb07/NeoEnabler
+          ref: main
+          sparse-checkout: xml
+          path: upstream
+          persist-credentials: false
+      - name: 读取公开增量词典
+        uses: actions/checkout@v4
+        with:
+          repository: lx8s8/ps-patch-system-zh
+          ref: main
+          sparse-checkout: translations
+          path: glossary
+          persist-credentials: false
+      - name: 合并地区适配并核对中文索引
+        run: |
+          python3 -m unittest discover -s tests -p 'test_localize_xml.py' -v
+          python3 tools/localize_xml.py --sync upstream/xml --dictionary glossary/translations/neo.json
+          python3 tools/localize_xml.py --check
+          cc -O2 -Wall -Wextra -Werror tests/patch_sync_test.c -o /tmp/test-sync
+          /tmp/test-sync xml-zh assets/xml-zh-index.json --zh
+      - name: 仅提交通过校验的补丁数据
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git add -A -- xml/ xml-zh/ tools/auto-zh.json assets/xml-zh-index.json docs/GAMES-zh.md
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "同步 NeoEnabler 中文补丁 $(git -C upstream rev-parse --short HEAD) [skip ci]"
+          gh auth setup-git
+          git push origin HEAD:main
