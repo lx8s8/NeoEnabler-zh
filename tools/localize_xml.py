@@ -1,6 +1,7 @@
 """Build the zh XML library from the original XML and the panel's translation table."""
 import argparse
 import copy
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -105,6 +106,21 @@ def build(check):
         raise ValueError("Expected HK 1.04 and offline Ending E")
     if {p.name for p in OUTPUT.glob("*.xml")} != set(files) | {NIER}:
         raise ValueError("Unexpected files in xml-zh")
+    # The console can use the raw index when the GitHub Contents API is unreachable.
+    # Match the API's git blob IDs so switching sources never invalidates the cache.
+    manifest = []
+    for path in sorted(OUTPUT.glob("*.xml")):
+        blob = path.read_bytes().replace(b"\r\n", b"\n")
+        oid = hashlib.sha1(b"blob %d\0" % len(blob) + blob).hexdigest()
+        manifest.append({"sha": oid, "download_url":
+                         f"https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/{path.name}"})
+    index = ROOT / "assets/xml-zh-index.json"
+    data = json.dumps(manifest, indent=2) + "\n"
+    if check:
+        if not index.exists() or index.read_text("utf-8") != data:
+            raise ValueError("Run tools/localize_xml.py to refresh the raw patch index")
+    else:
+        index.write_text(data, encoding="utf-8", newline="\n")
     print(f"{len(files)+1} Chinese XMLs, {len(seen)} title IDs")
 
 

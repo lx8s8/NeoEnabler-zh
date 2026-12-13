@@ -26,6 +26,8 @@
 2. 在同一局域网打开 `http://主机IP:8765`，搜索游戏 ID，核对版本。每次只选一个分辨率，切换后彻底退出并重启游戏。
 3. 全局强制选项和 CPU/GPU 加速默认关闭。补丁标注的帧率是目标值，实际表现取决于场景和主机。
 
-已发布的 0.8.0-zh.2 在线更新仍使用上游英文源。使用此版请先备份，再从中文全量包复制 `patches/xml_orbis/` 下的文件到 `/data/user/patches/xml_orbis/`。港版《尼尔》更新同名 XML 即可，保留离线结局 E 和三个分辨率档位。
+0.8.0-zh.3 的「更新补丁」读取本仓库的 [xml-zh](xml-zh/) 目录。GitHub API 不可用时会尝试同一仓库的备用索引。旧版 zh.2 仍访问原仓库，需重新加载新版 ELF。
+
+离线更新请先备份，再从中文全量包复制 `patches/xml_orbis/` 下的游戏 XML 到 `/data/user/patches/xml_orbis/`，保留个人设置文件。只有游戏 ID 和版本均匹配时，面板才会显示对应选项。
 
 基于 [gasb07/NeoEnabler](https://github.com/gasb07/NeoEnabler) · [原版说明与作者名单](README.upstream.md) · [GPL-3.0](LICENSE)

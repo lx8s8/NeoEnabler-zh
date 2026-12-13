@@ -4,9 +4,9 @@
     {
       "name": "NeoEnabler-zh",
       "filename": "neo-manager.elf",
-      "url": "https://github.com/lx8s8/NeoEnabler-zh/releases/download/v0.8.0-zh.2/neo-manager.elf",
+      "url": "https://github.com/lx8s8/NeoEnabler-zh/releases/download/v0.8.0-zh.3/neo-manager.elf",
       "description": "PS4 游戏中文分辨率补丁管理面板，配合 ps-patch-system-zh 使用。",
-      "version": "v0.8.0-zh.2",
+      "version": "v0.8.0-zh.3",
       "category": "Utilities",
       "details_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/README.md",
       "source": "https://github.com/lx8s8/NeoEnabler-zh",

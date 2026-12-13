@@ -1,8 +1,10 @@
 # Changelog
 
-## 未发布
+## 0.8.0-zh.3
 
-- 新增中文 XML 目录，覆盖 51 款游戏、180 个游戏 ID。源码中的补丁更新改为读取中文目录。
+- 「更新补丁」从 [lx8s8/NeoEnabler-zh](https://github.com/lx8s8/NeoEnabler-zh/tree/main/xml-zh) 同步中文 XML，覆盖 51 款游戏、180 个游戏 ID。GitHub API 不可用时重试同一仓库的备用索引。
+- 主机无法访问 GitHub 时，可用[中文全量包](https://github.com/lx8s8/ps-patch-system-zh/releases/latest/download/patch1-zh.zip)离线更新。更新应用请使用本版 ZIP 中的 neo-manager.elf。
+- 单独提示《神秘海域：德雷克合集》亚洲版 CUSA01399 暂未收录。
 - 港版《尼尔：机械纪元》1.04 单独提供三档分辨率和离线结局 E。标准版与整合包共用配置，只有整合包完成实机短测。
 
 ## 0.8.0-zh.2

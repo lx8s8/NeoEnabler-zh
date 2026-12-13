@@ -38,7 +38,7 @@ static void log_line(const char *fmt, ...);
 #include "log_mirror.h"
 
 #define PORT 8765
-#define VERSION "NeoEnabler 0.8.0-zh.2"
+#define VERSION "NeoEnabler 0.8.0-zh.3"
 typedef struct {
     uint32_t app_id; uint64_t unknown1; char title_id[10]; uint32_t apptype; char unknown2[8];
     uint32_t attribute; /* param.sfo ATTRIBUTE as launched, including the hook change */
@@ -664,7 +664,7 @@ static void page_status(sbuf *b, int legacy) {
               "<div style='margin-top:6px'>8 GiB 模式 <span class='state %s'>%s</span></div>"
               "<p><small>勾选 120 Hz 补丁时会同步中文补丁管理器的游戏白名单。手动开启的项目由你管理。</small></p>"
               "<b>运行中的游戏</b><ul>%s</ul></div>"
-              "<div class=card><h2>游戏补丁</h2><p>%s</p><small>从上游同步补丁到 "
+              "<div class=card><h2>游戏补丁</h2><p>%s</p><small>来源 lx8s8/NeoEnabler-zh · xml-zh<br>仅同步已收录的游戏补丁到 "
               PS_DIR "，更新前备份到 " PS_BACKUP_ROOT "。</small>"
               "<form method=post>%s<button formaction=/patches/update>更新补丁</button></form></div>"
               "<div class=card><h2>日志</h2><small>查看补丁同步记录、游戏版本和内核日志。</small>"
@@ -788,6 +788,8 @@ static void game_issue_card(sbuf *b, const game_t *g) {
     sb_printf(b, "</b><small>%s · 本机版本 ", g->tid);
     sb_esc(b, g->version[0] ? g->version : "未知");
     sb_printf(b, "</small><div>%s</div>", g->issue);
+    if (!strcmp(g->tid, "CUSA01399") && !g->supported[0])
+        sb_printf(b, "<small>中文库暂未收录《德雷克合集》亚洲版 CUSA01399。其他地区的 1.02 补丁未在此版验证。</small>");
     game_edition_info(b, g);
     if (g->supported[0]) {
         sb_printf(b, "<small>补丁支持 ");

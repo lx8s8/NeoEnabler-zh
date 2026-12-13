@@ -30,7 +30,7 @@ static int write_file(const char *path, const void *data, size_t size) {
 
 static const char *repo_dir;
 static char *listing;
-static int fail_listing;
+static int fail_listing, fail_fallback, fallback_calls;
 static const char *fail_file;
 static int downloads;
 
@@ -52,8 +52,11 @@ static char *ps_get(const char *url, size_t *len);
 #include "../src/game_patches.h"
 
 static char *ps_get(const char *url, size_t *len) {
-    if (!strcmp(url, PS_LIST_URL)) {
-        if (fail_listing) return NULL;
+    if (!strcmp(url, PS_LIST_URL) || !strcmp(url, PS_RAW_LIST)) {
+        if (!strcmp(url, PS_RAW_LIST)) {
+            fallback_calls++;
+            if (fail_fallback) return NULL;
+        } else if (fail_listing) return NULL;
         *len = strlen(listing);
         return strdup(listing);
     }
@@ -148,13 +151,13 @@ static void make_listing(void) {
     n += (size_t)snprintf(listing + n, cap - n, "[\n");
     for (int i = 0; i < repo_count; i++)
         n += (size_t)snprintf(listing + n, cap - n,
-            "  {\n    \"name\": \"%s\",\n    \"path\": \"xml/%s\",\n    \"type\": \"file\",\n"
-            "    \"url\": \"https://api.github.com/repos/gasb07/NeoEnabler/contents/xml/%s?ref=main\",\n"
-            "    \"html_url\": \"https://github.com/gasb07/NeoEnabler/blob/main/xml/%s\",\n"
-            "    \"download_url\": \"" PS_RAW_PREFIX "main/xml/%s\"\n  },\n",
+            "  {\n    \"name\": \"%s\",\n    \"path\": \"xml-zh/%s\",\n    \"type\": \"file\",\n"
+            "    \"url\": \"https://api.github.com/repos/lx8s8/NeoEnabler-zh/contents/xml-zh/%s?ref=main\",\n"
+            "    \"html_url\": \"https://github.com/lx8s8/NeoEnabler-zh/blob/main/xml-zh/%s\",\n"
+            "    \"download_url\": \"" PS_RAW_PREFIX "%s\"\n  },\n",
             repo[i].name, repo[i].name, repo[i].name, repo[i].name, repo[i].name);
     n += (size_t)snprintf(listing + n, cap - n,
-        "  {\"name\": \"README.md\", \"download_url\": \"" PS_RAW_PREFIX "main/xml/README.md\"},\n"
+        "  {\"name\": \"README.md\", \"download_url\": \"" PS_RAW_PREFIX "README.md\"},\n"
         "  {\"name\": \"old\", \"type\": \"dir\", \"download_url\": null},\n"
         "  {\"name\": \"other.xml\", \"download_url\": \"https://example.com/xml/other.xml\"}\n]\n");
     assert(n < cap);
@@ -326,16 +329,22 @@ int main(int argc, char **argv) {
     assert(backups() == PS_MAX_BACKUPS);
     for (int i = 0; i < 2; i++) { s = get(test_dir, names[i], &n); assert(n == before_len[i] && !memcmp(s, before[i], n)); free(s); free(before[i]); }
 
-    /* Listing download fails: nothing touched. */
-    put(names[0], orig[0]);
+    /* The raw catalog has the same URLs and is used only when the API fails. */
+    assert(!fallback_calls);
     fail_listing = 1;
     patch_sync(&r);
+    assert(fallback_calls == 1 && !r.errors && r.files_unchanged == 2 + total_ids);
+
+    /* Both sources fail: nothing touched. */
+    fail_fallback = 1;
+    put(names[0], orig[0]);
+    patch_sync(&r);
     puts(r.message);
-    assert(strstr(r.message, "下载失败") && !r.games);
+    assert(fallback_calls == 2 && strstr(r.message, "下载失败") && !r.games);
     s = get(test_dir, names[0], &n); assert(n == orig_len[0] && !memcmp(s, orig[0], n)); free(s);
 
     /* One file fails: counted as an error, the rest still merged. */
-    fail_listing = 0;
+    fail_listing = fail_fallback = 0;
     fail_file = repo[repo_count > 1 ? 1 : 0].name;
     patch_sync(&r);
     puts(r.message);
@@ -395,7 +404,7 @@ int main(int argc, char **argv) {
     const char *bloodborne = "Bloodborne_CUSA00900.xml";
     free(listing);
     listing = "[{\"sha\":\"0123456789012345678901234567890123456789\",\"download_url\":\""
-              PS_RAW_PREFIX "main/xml/Bloodborne_CUSA00900.xml\"}]";
+              PS_RAW_PREFIX "Bloodborne_CUSA00900.xml\"}]";
     patch_sync(&r);
     assert(!r.errors && ps_cache_find(bloodborne));
     patch_sync(&r);

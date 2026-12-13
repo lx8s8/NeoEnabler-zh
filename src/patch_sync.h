@@ -31,7 +31,9 @@
 #define PS_BACKUP_ROOT "/data/neo-enabler/xml-backup"
 #endif
 #define PS_LIST_URL "https://api.github.com/repos/lx8s8/NeoEnabler-zh/contents/xml-zh?ref=main"
-#define PS_RAW_PREFIX "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/"
+#define PS_RAW_ROOT "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/"
+#define PS_RAW_PREFIX PS_RAW_ROOT "xml-zh/"
+#define PS_RAW_LIST PS_RAW_ROOT "assets/xml-zh-index.json"
 #define PS_MAX_FILE (16u << 20)
 #define PS_MAX_FILES 1024
 #define PS_MAX_BACKUPS 5
@@ -567,7 +569,14 @@ static void patch_sync(ps_result *r) {
     log_line("patches: sync started, listing %s", PS_LIST_URL);
     size_t list_len;
     char *list = ps_get(PS_LIST_URL, &list_len);
-    if (!list) { snprintf(r->message, sizeof(r->message), "补丁下载失败。已保留本地文件，请检查网络后重试。"); return; }
+    if (!list) {
+        log_line("patches: GitHub API unavailable, trying %s", PS_RAW_LIST);
+        list = ps_get(PS_RAW_LIST, &list_len);
+    }
+    if (!list) {
+        snprintf(r->message, sizeof(r->message), "中文补丁目录下载失败。已保留本地文件。可从 ps-patch-system-zh 下载全量包，手动更新 xml_orbis。");
+        return;
+    }
     static ps_file files[PS_MAX_FILES];
     int count = ps_scan(PS_DIR, files, PS_MAX_FILES);
     if (count < 0) {
@@ -619,10 +628,10 @@ static void patch_sync(ps_result *r) {
     ps_move_settings(r, PS_DIR);
     log_line("patches: listing had %d repository XMLs, %d other entries skipped", listed, skipped);
     int changed = r->files_updated + r->files_created;
-    if (!r->games && !r->skipped) snprintf(r->message, sizeof(r->message), "上游仓库中未找到补丁文件。");
+    if (!r->games && !r->skipped) snprintf(r->message, sizeof(r->message), "中文仓库中未找到补丁文件。");
     else if (!r->games) snprintf(r->message, sizeof(r->message), "已是最新版本，%d 个文件未更改。%s",
                                  r->skipped, r->errors ? "部分操作失败，请查看日志。" : "");
-    else snprintf(r->message, sizeof(r->message), "已同步 %d 款游戏，更新 %d 个文件，新建 %d 个，%d 个未更改。%s%s%s%s",
+    else snprintf(r->message, sizeof(r->message), "已同步 %d 份中文补丁配置，更新 %d 个文件，新建 %d 个，%d 个未更改。%s%s%s%s",
                   r->games, r->files_updated, r->files_created, r->files_unchanged + r->skipped,
                   r->renamed ? "已更新同内容补丁的名称。" : "", r->errors ? "部分操作失败，请查看日志。" : "",
                   changed && r->backup_dir[0] ? "\n备份目录 " : "",
