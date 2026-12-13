@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "xml-zh"
 NIER = "CUSA06592.xml"
 BLOODBORNE = "CUSA03023"
+DRAKE = "CUSA01399"
+DRAKE_SOURCE = "UnchartedTheNathanDrakeCollection_CUSA02320.xml"
 
 
 def localize(src, titles, text):
@@ -54,6 +56,26 @@ def split_bloodborne(root):
     return hk
 
 
+def add_drake_asia(root):
+    # Keep the same per-game settings keys and patch lists as the locally tested XML.
+    ids = root.find("TitleID")
+    if not any(node.text == DRAKE for node in ids.findall("ID")):
+        ET.SubElement(ids, "ID").text = DRAKE
+    entries = root.findall("Metadata")
+    for elf in ("eboot.bin", "big2-ps4_Shipping.elf", "big3-ps4_Shipping.elf"):
+        group = [m for m in entries if m.get("AppElf") == elf]
+        if len(group) != 5 or any(m.get("AppVer") != "01.02" for m in group):
+            raise ValueError(f"Review {DRAKE} compatibility for {elf}")
+    if len(entries) != 15:
+        raise ValueError(f"Review the new collection options before including {DRAKE}")
+    for m in entries:
+        note = m.get("Note", "").replace("NeoEnabler 0.3.3 会自动启用第一部的对应选项。",
+                                         "请确认第一部已勾选相同档位。")
+        if "4K" in m.get("Name") and m.get("NeoRequires") == "pro":
+            note = "亚洲版曾在仅开第一部普通 4K 时切换第三部闪退。切换前请退出合集，给要玩的作品和第一部选同档。"+note
+        m.set("Note", note)
+
+
 def validate(name, root, seen):
     ids = [e.text for e in root.findall("TitleID/ID")]
     if not ids or not root.findall("Metadata") or seen.intersection(ids):
@@ -84,6 +106,8 @@ def build(check):
         root = localize(src, titles, text)
         if src.name == "Bloodborne_CUSA00900.xml":
             files[f"Bloodborne_{BLOODBORNE}.xml"] = split_bloodborne(root)
+        if src.name == DRAKE_SOURCE:
+            add_drake_asia(root)
         files[src.name] = root
     seen = set()
     for name, root in files.items():
@@ -96,6 +120,18 @@ def build(check):
                 raise ValueError(f"Run tools/localize_xml.py to update {name}")
         else:
             path.write_bytes(out)
+    # Offer a one-ID copy for offline users without listing the same game twice in xml-zh.
+    single = copy.deepcopy(files[DRAKE_SOURCE])
+    single.find("TitleID").clear()
+    ET.SubElement(single.find("TitleID"), "ID").text = DRAKE
+    ET.indent(single, space="  ")
+    standalone = ROOT / "assets" / f"{DRAKE}.xml"
+    data = ET.tostring(single, encoding="utf-8", xml_declaration=True) + b"\n"
+    if check:
+        if not standalone.is_file() or standalone.read_bytes().replace(b"\r\n", b"\n") != data:
+            raise ValueError(f"Refresh {standalone.name} with tools/localize_xml.py")
+    else:
+        standalone.write_bytes(data)
     # The HK edition has its own game layout and must never be derived from 1.06/1.07.
     hk = ET.parse(OUTPUT / NIER).getroot()
     validate(NIER, hk, seen)

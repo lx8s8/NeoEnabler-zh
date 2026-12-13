@@ -4,21 +4,17 @@
 
 **[下载中文版 ZIP](https://github.com/lx8s8/NeoEnabler-zh/releases/latest/download/neo-manager-zh.zip)** · [单独下载 ELF](https://github.com/lx8s8/NeoEnabler-zh/releases/latest/download/neo-manager.elf) · [版本记录](https://github.com/lx8s8/NeoEnabler-zh/releases) · [中文补丁包](https://github.com/lx8s8/ps-patch-system-zh/releases/latest/download/patch1-zh.zip)
 
-[港版《尼尔》1.04 独立 XML](https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/CUSA06592.xml) · [全部中文 XML](xml-zh/) · [英文原版](xml/)
+## 中文版新增适配
 
-## 游戏适配
-
-| 游戏 | 游戏 ID | 版本 | 分辨率选项 | 验证情况 |
+| 游戏 | 游戏 ID | 版本 | 分辨率选项 | 实机验证 |
 | --- | --- | --- | --- | --- |
-| 血源诅咒 | CUSA03023 | 1.09 | 1440p、1620p、1800p、4K | 上游支持，后两档需 8 GiB |
-| 血源诅咒 · 整合版 | CUSA03023 | 1.10 | 同上 | 实验适配，沿用 1.09 配置，四档均已启动并对比截图 |
-| 教团：1886 | CUSA00100 | 1.02 | 4K、4K 最高 60 帧 | 组合档已匹配并进入游戏，PS5 输出需设为 2160p |
-| 荒野大镖客 2 | CUSA08519 | 1.32 | 4K | 已匹配并进入游戏，需 8 GiB |
-| 尼尔：机械纪元 | CUSA04480、CUSA04551 | 1.06、1.07 | 1440p、1620p、1800p | 上游已验证 1.06，1.07 仅验证 1440p 进入游戏 |
-| [尼尔：机械纪元 · 港版标准版](xml-zh/CUSA06592.xml) | CUSA06592 | 1.04 | 1440p、1620p、1800p | 版本匹配已验证，标准版待实机测试 |
-| [尼尔：机械纪元 · 港版整合包](xml-zh/CUSA06592.xml) | CUSA06592 | 1.04 | 1440p、1620p、1800p | 界面可显示 1.00，元数据为 1.04。三档均已在 PS5 Pro 空间站短测 |
+| [血源诅咒 · 整合版](xml-zh/Bloodborne_CUSA03023.xml) | CUSA03023 | 1.10 | 1440p、1620p、1800p、4K | 沿用 1.09 配置，四档已做截图对比。后两档需 8 GiB |
+| [尼尔：机械纪元 · 港版](https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/CUSA06592.xml) | CUSA06592 | 1.04 | 1440p、1620p、1800p | 整合包三档已短测。支持界面显示 1.00、元数据为 1.04 的版本。标准版待实测 |
+| [神秘海域：德雷克合集 · 亚洲版](https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/assets/CUSA01399.xml) | CUSA01399 | 1.02 | 每部有 1440p、1620p、1800p、4K、4K（8 GiB） | PS5 Pro 三部均已短测 1440p，第一部另测普通 4K。其余档位待验证 |
 
-[完整中文游戏表](docs/GAMES-zh.md) · [上游实测记录](docs/COMPATIBILITY.md) · [固件与 8 GiB 兼容性](docs/8GB-NO-HV-1360.md)
+《德雷克合集》切换作品前请彻底退出游戏，给第一部和要玩的作品选择相同档位。仅开第一部普通 4K 时，切到第三部曾闪退一次，原因待确认。
+
+其他游戏与上游一致。[完整中文游戏表](docs/GAMES-zh.md) · [上游实测记录](docs/COMPATIBILITY.md) · [中文 XML](xml-zh/) · [上游 XML](xml/)
 
 ## 使用
 

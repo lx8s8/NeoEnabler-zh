@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 · 中文补丁库
+
+- 收录《神秘海域：德雷克合集》亚洲版 CUSA01399 1.02。三部各有五档分辨率，支持 zh.3 在线更新或[单独下载](assets/CUSA01399.xml)。
+- 仅打开第一部普通 4K 再进入第三部曾发生一次闪退。建议退出合集后设置第一部与要玩的作品为同档位，实测范围见[首页](README.md)。
+
 ## 0.8.0-zh.3
 
 - 「更新补丁」从 [lx8s8/NeoEnabler-zh](https://github.com/lx8s8/NeoEnabler-zh/tree/main/xml-zh) 同步中文 XML，覆盖 51 款游戏、180 个游戏 ID。GitHub API 不可用时重试同一仓库的备用索引。

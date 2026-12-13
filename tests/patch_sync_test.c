@@ -225,8 +225,8 @@ static void check_bloodborne_edition(const char *xml, size_t len, const repo_fil
 }
 
 /* Exercise the exact Chinese files shipped to consoles, including cache reuse
-   when the API becomes reachable again. The fixture shares the collection's
-   title but is an unlisted region, so it must survive the first sync untouched. */
+   when the API becomes reachable again. The newly listed Asian collection
+   already has a local option, which must survive the first sync. */
 static void check_zh_index(const char *index) {
     size_t len;
     listing = slurp(index, &len);
@@ -238,7 +238,7 @@ static void check_zh_index(const char *index) {
     ps_result r;
     patch_sync(&r);
     assert(fallback_calls == 1 && !r.errors && r.games == repo_count && downloads == repo_count);
-    assert(!r.files_updated && !r.files_unchanged);
+    assert(r.files_updated == 1 && !r.files_unchanged);
     int total = 0;
     for (int i = 0; i < repo_count; i++) {
         char ids[64][16];
@@ -247,20 +247,25 @@ static void check_zh_index(const char *index) {
         total += n;
         for (int k = 0; k < n; k++) {
             char *s = get(test_dir, ids[k], &len);
-            assert(s && len == repo[i].len && !memcmp(s, repo[i].xml, len));
+            if (!strcmp(ids[k], "CUSA01399.xml")) {
+                assert(s && strstr(s, "Name=\"Local\"") && count_of(s, len, "<Metadata ") == 16);
+                assert(count_of(s, len, "NeoRequires=") == 15);
+            } else {
+                assert(s && len == repo[i].len && !memcmp(s, repo[i].xml, len));
+            }
             free(s);
         }
     }
-    assert(r.files_created == total);
+    assert(r.files_created == total - 1);
     fail_listing = 0;
     patch_sync(&r);
     assert(!r.errors && r.skipped == repo_count && downloads == repo_count && fallback_calls == 1);
     char *s = get(test_dir, "CUSA01399.xml", &len);
-    assert(s && !strcmp(local, s));
+    assert(s && strstr(s, "Name=\"Local\"") && count_of(s, len, "<Metadata ") == 16);
     free(s);
     free(listing);
     for (int i = 0; i < repo_count; i++) free(repo[i].xml);
-    printf("PASS Chinese index: %d files, %d IDs, unlisted region preserved, cache reused\n", repo_count, total);
+    printf("PASS Chinese index: %d files, %d IDs, local option preserved, cache reused\n", repo_count, total);
 }
 
 static void check_original(int argc, char **argv) {

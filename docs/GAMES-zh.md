@@ -2,7 +2,9 @@
 
 [返回首页](../README.md) · [上游实测记录](COMPATIBILITY.md)
 
-本表列出 51 款游戏的分辨率选项，覆盖 180 个游戏 ID。点击游戏名查看中文 XML。游戏 ID 为文件列出的地区版本，不同版本的验证进度见实测记录。
+本表列出 51 款游戏的分辨率选项，覆盖 181 个游戏 ID。点击游戏名查看中文 XML。游戏 ID 为文件列出的地区版本，不同版本的验证进度见实测记录。
+
+《神秘海域：德雷克合集》亚洲版 1.02 的三部作品均短测过 1440p，第一部另测普通 4K。仅开启第一部普通 4K 再切第三部曾出现一次闪退。切换作品前请彻底退出合集，确认第一部和目标作品档位相同。
 
 标有 ⁸ 的档位需要 8 GiB 模式。4K 输出、棋盘格 4K 与原生 4K 分开列出。帧率为补丁目标。
 
@@ -58,7 +60,7 @@
 | [神偷](../xml-zh/Thief_CUSA00252.xml) | `CUSA00252`<br>`CUSA00250` | 01.02 | 1440p、1620p、1800p、原生 4K |
 | [泰坦陨落 2](../xml-zh/Titanfall2_CUSA04027.xml) | `CUSA04027`<br>`CUSA04013` | 01.13 | 1620p、1800p、原生 4K |
 | [古墓丽影：决定版](../xml-zh/TombRaiderDefinitiveEdition_CUSA00107.xml) | `CUSA00107`<br>`CUSA00109`<br>`CUSA00302`<br>`CUSA00317` | 01.01 | 1440p、1620p、1800p、原生 4K |
-| [神秘海域：德雷克合集](../xml-zh/UnchartedTheNathanDrakeCollection_CUSA02320.xml) | `CUSA02343`<br>`CUSA02344`<br>`CUSA02826`<br>`CUSA02320` | 01.02 | 1440p、1620p、1800p、原生 4K、原生 4K⁸ |
+| [神秘海域：德雷克合集](../xml-zh/UnchartedTheNathanDrakeCollection_CUSA02320.xml) | `CUSA02343`<br>`CUSA02344`<br>`CUSA02826`<br>`CUSA02320`<br>[`CUSA01399`](../assets/CUSA01399.xml) | 01.02 | 1440p、1620p、1800p、原生 4K、原生 4K⁸ |
 | [看门狗](../xml-zh/WatchDogs_CUSA00021.xml) | `CUSA00021` | 01.05 | 1440p、1620p、1800p、原生 4K |
 | [看门狗 2](../xml-zh/WatchDogs2_CUSA04294.xml) | `CUSA04294`<br>`CUSA04295`<br>`CUSA04459`<br>`CUSA04782`<br>`CUSA06328` | 01.18 | 1440p、1620p、1800p、原生 4K |
 | [如龙 6：生命诗篇](../xml-zh/Yakuza6TheSongOfLife_CUSA09660.xml) | `CUSA09660`<br>`CUSA09032` | 01.05 | 1440p、1620p、1800p、原生 4K⁸ |

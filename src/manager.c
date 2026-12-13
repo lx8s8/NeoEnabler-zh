@@ -789,7 +789,7 @@ static void game_issue_card(sbuf *b, const game_t *g) {
     sb_esc(b, g->version[0] ? g->version : "未知");
     sb_printf(b, "</small><div>%s</div>", g->issue);
     if (!strcmp(g->tid, "CUSA01399") && !g->supported[0])
-        sb_printf(b, "<small>中文库暂未收录《德雷克合集》亚洲版 CUSA01399。其他地区的 1.02 补丁未在此版验证。</small>");
+        sb_printf(b, "<small>《德雷克合集》亚洲版 CUSA01399 支持 1.02。请更新中文补丁或离线安装 CUSA01399.xml。</small>");
     game_edition_info(b, g);
     if (g->supported[0]) {
         sb_printf(b, "<small>补丁支持 ");
