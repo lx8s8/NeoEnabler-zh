@@ -255,7 +255,7 @@
       <Line Type="bytes" Address="0x5a5230" Value="e89b8221000f1f00" />
     </PatchList>
   </Metadata>
-  <Metadata Title="战神 3 重制版 (God of War III Remastered)" Name="120 帧" NeoRequires="120hz" Note="最高可达 120 帧。建议启用 VRR。" Author="Libraaaaa2792 (engine rate and swing energy sites: kvicken, SpartanPort)" PatchVer="1.0" AppVer="01.02" AppElf="eboot.bin">
+  <Metadata Title="战神 3 重制版 (God of War III Remastered)" Name="解锁 120 FPS" NeoRequires="120hz" Note="最高可达 120 帧。建议启用 VRR。" Author="Libraaaaa2792 (engine rate and swing energy sites: kvicken, SpartanPort)" PatchVer="1.0" AppVer="01.02" AppElf="eboot.bin">
     <PatchList>
       <Line Type="bytes" Address="0x75dd04" Value="0000f042" />
       <Line Type="bytes" Address="0x75dca8" Value="00004844" />

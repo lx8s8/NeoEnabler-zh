@@ -223,7 +223,7 @@
       <Line Type="bytes" Address="0x00599ed0" Value="48833d18b3d30100751a813f7469746c7512817f04655f73637509807f0865750331c0c3e967b40000cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" />
     </PatchList>
   </Metadata>
-  <Metadata Title="重力异想世界 重制版 (Gravity Rush Remastered)" Name="120 帧" NeoRequires="120hz" Note="修复重力踢。已知问题是字幕可能不同步。" Author="Junmin Lee" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+  <Metadata Title="重力异想世界 重制版 (Gravity Rush Remastered)" Name="解锁 120 FPS" NeoRequires="120hz" Note="修复重力踢。已知问题是字幕可能不同步。" Author="Junmin Lee" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
     <PatchList>
       <Line Type="bytes" Address="0x0057fcd4" Value="4c8d35853a4401" />
       <Line Type="bytes" Address="0x0057fdd1" Value="4c8d35381eec00" />

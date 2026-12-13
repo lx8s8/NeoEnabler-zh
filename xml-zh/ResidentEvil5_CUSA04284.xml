@@ -26,7 +26,7 @@
       <Line Type="mask" Address="74 0c 48 b8 00 05 00 00 d0 02 00 00 eb 0a 48 b8 80 07 00 00 38 04 00 00 49 89 85 b8 00 00 00 41 c7 85 f4 00 00 00 02 00" Offset="16" Value="000f000070080000" />
     </PatchList>
   </Metadata>
-  <Metadata Title="生化危机 5 (RESIDENT EVIL 5)" Name="120 帧" NeoRequires="120hz" Note="通过 NeoEnabler 启用 120 Hz 输出和 120 帧模式。" Author="Criminal" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
+  <Metadata Title="生化危机 5 (RESIDENT EVIL 5)" Name="解锁 120 FPS" NeoRequires="120hz" Note="通过 NeoEnabler 启用 120 Hz 输出和 120 帧模式。" Author="Criminal" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
     <PatchList>
     </PatchList>
   </Metadata>

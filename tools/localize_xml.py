@@ -20,6 +20,10 @@ def localize(src, titles, text):
         # Older managers detect frame-rate alternatives by the FPS token.
         if not item.get("NeoRequires") and "60 帧" in name:
             name = "解锁 60 FPS" if name == "60 帧" else name.replace("60 帧", "60 FPS")
+        if item.get("NeoRequires") == "120hz" and name.startswith(("120 帧", "DMC3 120 帧", "解锁 120 帧")):
+            name = name.replace("120 帧", "120 FPS")
+            if name in ("120 FPS", "DMC3 120 FPS"):
+                name = "解锁 " + name
         item.set("Name", name)
         if item.get("Note"):
             note = text[item.get("Note")]
@@ -27,7 +31,7 @@ def localize(src, titles, text):
                 note = "目标分辨率 " + note + "。"
             if src.name.startswith("TheOrder1886_") and "最高 60 帧" in name:
                 note += "请将 PS5 输出设为 2160p。无需同时开启单独的 60 帧补丁。第 6、9 章的快速按键事件如遇卡关，请暂时改用普通 4K。"
-            if src.name.startswith("RedDeadRedemption2_") and item.get("NeoRequires"):
+            if src.name.startswith("RedDeadRedemption2_") and "8gib" in item.get("NeoRequires", ""):
                 note += "需要 NeoEnabler 的 PS4 Pro 和 8 GiB 模式。帧率上限需单独设置。"
             item.set("Note", note)
     return root

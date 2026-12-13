@@ -54,7 +54,7 @@
       <Line Type="bytes" Address="0x9919a8" Value="be00000000" />
     </PatchList>
   </Metadata>
-  <Metadata Title="耻辱：终极版 (Dishonored: Definitive Edition)" Name="120 帧（三重缓冲）" NeoRequires="120hz" Note="可突破 60 帧，最高 120 帧，实际帧率取决于场景和分辨率。勾选后管理器将为游戏开启 120 Hz 输出，显示设备须支持 120 Hz。可独立使用或搭配任一分辨率档位。基于 gasb07 和 illusion 的 60 帧补丁。同一时间只能启用一个帧率选项。解除 30 帧限制。帧率可在 30 至 60 帧间波动，避免直接降至 30 帧。可独立使用或搭配任一分辨率档位。基于 illusion 的 60 帧解锁补丁。" Author="gasb07, illusion" PatchVer="1.0" AppVer="01.03" AppElf="eboot.bin">
+  <Metadata Title="耻辱：终极版 (Dishonored: Definitive Edition)" Name="120 FPS（三重缓冲）" NeoRequires="120hz" Note="可突破 60 帧，最高 120 帧，实际帧率取决于场景和分辨率。勾选后管理器将为游戏开启 120 Hz 输出，显示设备须支持 120 Hz。可独立使用或搭配任一分辨率档位。基于 gasb07 和 illusion 的 60 帧补丁。同一时间只能启用一个帧率选项。解除 30 帧限制。帧率可在 30 至 60 帧间波动，避免直接降至 30 帧。可独立使用或搭配任一分辨率档位。基于 illusion 的 60 帧解锁补丁。" Author="gasb07, illusion" PatchVer="1.0" AppVer="01.03" AppElf="eboot.bin">
     <PatchList>
       <Line Type="bytes" Address="0x98eb73" Value="c7436803000000" />
       <Line Type="bytes" Address="0x9919a8" Value="be00000000" />

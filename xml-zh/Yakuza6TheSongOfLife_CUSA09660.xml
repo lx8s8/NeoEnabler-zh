@@ -590,7 +590,7 @@
       <Line Type="bytes" Address="0x146bf24" Value="31f690" />
     </PatchList>
   </Metadata>
-  <Metadata Title="如龙 6：生命诗篇 (Yakuza 6: The Song of Life)" Name="120 帧" NeoRequires="120hz" Note="可突破 60 帧，最高 120 帧，实际帧率取决于场景和分辨率。勾选后管理器将为游戏开启 120 Hz 输出，显示设备须支持 120 Hz。可独立使用或搭配任一分辨率档位。基于 gasb07 的 60 帧补丁。同一时间只能启用一个帧率选项。解除 30 帧限制。可独立使用或搭配任一分辨率档位，帧率随分辨率变化。" Author="gasb07" PatchVer="1.0" AppVer="01.05" AppElf="eboot.bin">
+  <Metadata Title="如龙 6：生命诗篇 (Yakuza 6: The Song of Life)" Name="解锁 120 FPS" NeoRequires="120hz" Note="可突破 60 帧，最高 120 帧，实际帧率取决于场景和分辨率。勾选后管理器将为游戏开启 120 Hz 输出，显示设备须支持 120 Hz。可独立使用或搭配任一分辨率档位。基于 gasb07 的 60 帧补丁。同一时间只能启用一个帧率选项。解除 30 帧限制。可独立使用或搭配任一分辨率档位，帧率随分辨率变化。" Author="gasb07" PatchVer="1.0" AppVer="01.05" AppElf="eboot.bin">
     <PatchList>
       <Line Type="bytes" Address="0x146bf24" Value="31f690" />
     </PatchList>

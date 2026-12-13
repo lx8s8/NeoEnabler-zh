@@ -35,7 +35,7 @@
       <Line Type="bytes" Address="0x05853029" Value="31f690" />
     </PatchList>
   </Metadata>
-  <Metadata Title="荒野大镖客：救赎2 (Red Dead Redemption 2)" Name="120 帧" NeoRequires="120hz" Note="搭配 VRR 使用。需要 NeoEnabler 的 PS4 Pro 和 8 GiB 模式。帧率上限需单独设置。" Author="Criminal, Joey85, Jao" PatchVer="1.0" AppVer="01.32" AppElf="eboot.bin">
+  <Metadata Title="荒野大镖客：救赎2 (Red Dead Redemption 2)" Name="解锁 120 FPS" NeoRequires="120hz" Note="搭配 VRR 使用。" Author="Criminal, Joey85, Jao" PatchVer="1.0" AppVer="01.32" AppElf="eboot.bin">
     <PatchList>
       <Line Type="bytes" Address="0x05853029" Value="31f690" />
       <Line Type="bytes" Address="0x057ebd10" Value="41b900000000" />

@@ -67,7 +67,7 @@
       <Line Type="bytes" Address="0x130a80d" Value="e8ee662e02" />
     </PatchList>
   </Metadata>
-  <Metadata Title="龙腾世纪：审判 (Dragon Age: Inquisition)" Name="120 帧" NeoRequires="120hz" Note="可突破 60 帧，最高 120 帧，实际帧率取决于场景和分辨率。勾选后管理器将为游戏开启 120 Hz 输出，显示设备须支持 120 Hz。可独立使用或搭配任一分辨率档位。基于 illusion 的 60 帧补丁，并修复移动时的卡顿。同一时间只能启用一个帧率选项。" Author="gasb07, illusion" PatchVer="1.0" AppVer="01.12" AppElf="eboot.bin">
+  <Metadata Title="龙腾世纪：审判 (Dragon Age: Inquisition)" Name="解锁 120 FPS" NeoRequires="120hz" Note="可突破 60 帧，最高 120 帧，实际帧率取决于场景和分辨率。勾选后管理器将为游戏开启 120 Hz 输出，显示设备须支持 120 Hz。可独立使用或搭配任一分辨率档位。基于 illusion 的 60 帧补丁，并修复移动时的卡顿。同一时间只能启用一个帧率选项。" Author="gasb07, illusion" PatchVer="1.0" AppVer="01.12" AppElf="eboot.bin">
     <PatchList>
       <Line Type="bytes" Address="0x35f0f00" Value="c5fa100508000000c390909090909090b9fc073c" />
       <Line Type="bytes" Address="0x15dcc1f" Value="be00000000" />

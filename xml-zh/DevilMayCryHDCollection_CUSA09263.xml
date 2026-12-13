@@ -53,7 +53,7 @@
       <Line Type="bytes" Address="0x00416bb8" Value="38040000" />
     </PatchList>
   </Metadata>
-  <Metadata Title="鬼泣 HD 合集 · 鬼泣 3 (Devil May Cry HD Collection (DMC3))" Name="DMC3 120 帧" NeoRequires="120hz" Note="普通模式为 1 倍速，加速模式为 1.25 倍速。" Author="Criminal" PatchVer="1.0" AppVer="01.01" AppElf="dmc3.elf">
+  <Metadata Title="鬼泣 HD 合集 · 鬼泣 3 (Devil May Cry HD Collection (DMC3))" Name="解锁 DMC3 120 FPS" NeoRequires="120hz" Note="普通模式为 1 倍速，加速模式为 1.25 倍速。" Author="Criminal" PatchVer="1.0" AppVer="01.01" AppElf="dmc3.elf">
     <PatchList>
       <Line Type="bytes" Address="0x007808E2" Value="0000003f" />
       <Line Type="bytes" Address="0x007819DA" Value="0000003f" />
