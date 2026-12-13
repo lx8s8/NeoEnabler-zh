@@ -71,8 +71,6 @@ def add_drake_asia(root):
     for m in entries:
         note = m.get("Note", "").replace("NeoEnabler 0.3.3 会自动启用第一部的对应选项。",
                                          "请确认第一部已勾选相同档位。")
-        if "4K" in m.get("Name") and m.get("NeoRequires") == "pro":
-            note = "亚洲版曾在仅开第一部普通 4K 时切换第三部闪退。切换前请退出合集，给要玩的作品和第一部选同档。"+note
         m.set("Note", note)
 
 
