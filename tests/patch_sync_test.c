@@ -224,20 +224,49 @@ static void check_bloodborne_edition(const char *xml, size_t len, const repo_fil
     assert(kept == 6 && copied == 4);
 }
 
-int main(int argc, char **argv) {
-    (void)gp_sfo; (void)gp_game_version; (void)gp_list;   /* unused here */
-    assert(argc >= 2);
-    repo_dir = argv[1];
-    load_repo();
+/* Exercise the exact Chinese files shipped to consoles, including cache reuse
+   when the API becomes reachable again. The fixture shares the collection's
+   title but is an unlisted region, so it must survive the first sync untouched. */
+static void check_zh_index(const char *index) {
+    size_t len;
+    listing = slurp(index, &len);
+    assert(listing);
+    const char *local = "<Patch><Metadata Title=\"神秘海域 1：德雷克的宝藏 重制版 (Uncharted: Drake's Fortune Remastered)\" "
+                        "Name=\"Local\" AppVer=\"01.02\"><PatchList/></Metadata></Patch>";
+    put("CUSA01399.xml", local);
+    fail_listing = 1;
+    ps_result r;
+    patch_sync(&r);
+    assert(fallback_calls == 1 && !r.errors && r.games == repo_count && downloads == repo_count);
+    assert(!r.files_updated && !r.files_unchanged);
+    int total = 0;
+    for (int i = 0; i < repo_count; i++) {
+        char ids[64][16];
+        int n = ps_listed_ids(repo[i].xml, repo[i].len, repo[i].name, ids, 64);
+        assert(n > 0);
+        total += n;
+        for (int k = 0; k < n; k++) {
+            char *s = get(test_dir, ids[k], &len);
+            assert(s && len == repo[i].len && !memcmp(s, repo[i].xml, len));
+            free(s);
+        }
+    }
+    assert(r.files_created == total);
+    fail_listing = 0;
+    patch_sync(&r);
+    assert(!r.errors && r.skipped == repo_count && downloads == repo_count && fallback_calls == 1);
+    char *s = get(test_dir, "CUSA01399.xml", &len);
+    assert(s && !strcmp(local, s));
+    free(s);
+    free(listing);
+    for (int i = 0; i < repo_count; i++) free(repo[i].xml);
+    printf("PASS Chinese index: %d files, %d IDs, unlisted region preserved, cache reused\n", repo_count, total);
+}
+
+static void check_original(int argc, char **argv) {
     check_repo();
     if (argc > 2) { size_t n; listing = slurp(argv[2], &n); assert(listing); }
     else make_listing();
-
-    char root[] = "/tmp/neo-sync-XXXXXX";
-    assert(mkdtemp(root));
-    snprintf(test_dir, sizeof(test_dir), "%s/xml_orbis", root);
-    snprintf(backup_root, sizeof(backup_root), "%s/backup", root);
-    assert(!ps_mkdirs(test_dir));
 
     /* The first game is already on the console under two other title IDs, with a community entry and an old copy of
        our first entry; the second file spells the Title differently. Every other game has no file yet. */
@@ -452,9 +481,25 @@ int main(int argc, char **argv) {
     assert(!r.errors && r.files_unchanged == 1 && !r.files_updated);
     free(hk);
 
-    char cmd[600]; snprintf(cmd, sizeof(cmd), "rm -rf '%s'", root);
-    assert(!system(cmd));
     printf("PASS patch sync: %d repository XMLs, GitHub listing filter, merge by Title and by listed title ID, same patch lines renamed with their settings, backups (at most 5), idempotent, download failures\n",
            repo_count);
+}
+
+int main(int argc, char **argv) {
+    (void)gp_sfo; (void)gp_game_version; (void)gp_list;   /* unused here */
+    assert(argc >= 2);
+    repo_dir = argv[1];
+    load_repo();
+    char root[] = "/tmp/neo-sync-XXXXXX";
+    assert(mkdtemp(root));
+    snprintf(test_dir, sizeof(test_dir), "%s/xml_orbis", root);
+    snprintf(backup_root, sizeof(backup_root), "%s/backup", root);
+    assert(!ps_mkdirs(test_dir));
+
+    if (argc == 4 && !strcmp(argv[3], "--zh")) check_zh_index(argv[2]);
+    else check_original(argc, argv);
+
+    char cmd[600]; snprintf(cmd, sizeof(cmd), "rm -rf '%s'", root);
+    assert(!system(cmd));
     return 0;
 }

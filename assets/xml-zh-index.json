@@ -88,10 +88,6 @@
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/GravityRushRemastered_CUSA01113.xml"
   },
   {
-    "sha": "a5ab2f3e3f8f2d17b59bff8fae8d4c4685b559fb",
-    "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/inFAMOUSSecondSon_CUSA00004.xml"
-  },
-  {
     "sha": "7e23cd9a954b7bd6b4011ea16fcd64ac81bcc29a",
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/JustCause3_CUSA01493.xml"
   },
@@ -210,5 +206,9 @@
   {
     "sha": "1fe6e5978f05debbef62f6688833183b88d50a76",
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/Yakuza6TheSongOfLife_CUSA09660.xml"
+  },
+  {
+    "sha": "a5ab2f3e3f8f2d17b59bff8fae8d4c4685b559fb",
+    "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/inFAMOUSSecondSon_CUSA00004.xml"
   }
 ]

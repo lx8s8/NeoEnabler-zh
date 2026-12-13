@@ -328,11 +328,12 @@ static void ps_apply(ps_result *r, const char *dir, const ps_file *files, int co
     r->games++;
     char ids[64][16];
     int nids = ps_listed_ids(xml, xml_len, repo_name, ids, 64), done[64] = {0};
-    /* The two HK editions have dedicated files. The explicit ID pass below
-       also handles existing bilingual files with the same title in other regions. */
+    /* The HK editions have dedicated files. For the Asian Drake collection
+       also require an explicit title ID, even if an existing file matches by title. */
     int by_id = !strcmp(repo_name, ZH_NIER ".xml") || !strcmp(repo_name, "Bloodborne_" ZH_BLOODBORNE ".xml");
     for (int i = 0; i < count; i++) {
-        if (by_id || !strcmp(files[i].name, ZH_NIER ".xml") || !strcmp(files[i].name, ZH_BLOODBORNE ".xml")) continue;
+        if (by_id || !strcmp(files[i].name, ZH_NIER ".xml") || !strcmp(files[i].name, ZH_BLOODBORNE ".xml") ||
+            !strcmp(files[i].name, "CUSA01399.xml")) continue;
         if (!xm_title_is(xml, xml_len, files[i].title, strlen(files[i].title))) continue;
         for (int k = 0; k < nids; k++) done[k] |= !strcmp(ids[k], files[i].name);
         ps_apply_target(r, dir, files[i].name, repo_name, xml, xml_len);

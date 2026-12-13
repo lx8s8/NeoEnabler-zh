@@ -109,7 +109,8 @@ def build(check):
     # The console can use the raw index when the GitHub Contents API is unreachable.
     # Match the API's git blob IDs so switching sources never invalidates the cache.
     manifest = []
-    for path in sorted(OUTPUT.glob("*.xml")):
+    # WindowsPath and PosixPath sort mixed-case file names differently.
+    for path in sorted(OUTPUT.glob("*.xml"), key=lambda p: p.name):
         blob = path.read_bytes().replace(b"\r\n", b"\n")
         oid = hashlib.sha1(b"blob %d\0" % len(blob) + blob).hexdigest()
         manifest.append({"sha": oid, "download_url":
