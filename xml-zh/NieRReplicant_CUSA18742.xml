@@ -1,0 +1,56 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Patch>
+  <TitleID>
+    <ID>CUSA18742</ID>
+  </TitleID>
+  <Metadata Title="尼尔 复制人 (NieR Replicant)" Name="1440p（PS4 Pro 模式）" NeoRequires="pro" Note="在 PS4 Pro 模式下输出和渲染为 2560x1440（原生 Pro 最大为 1080p）。仅启用一个分辨率选项。" Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x401f60" Value="48b8000a0000a0050000" />
+      <Line Type="bytes" Address="0x1490b40" Value="000a0000a0050000000a0000a0050000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="尼尔 复制人 (NieR Replicant)" Name="1620p（PS4 Pro 模式）" NeoRequires="pro" Note="在 PS4 Pro 模式下输出和渲染为 2880x1620（原生 Pro 最大为 1080p）。仅启用一个分辨率选项。" Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x401f60" Value="48b8400b000054060000" />
+      <Line Type="bytes" Address="0x1490b40" Value="400b000054060000400b000054060000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="尼尔 复制人 (NieR Replicant)" Name="1800p（PS4 Pro 模式）" NeoRequires="pro" Note="在 PS4 Pro 模式下输出和渲染为 3200x1800（原生 Pro 最大为 1080p）。仅启用一个分辨率选项。" Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x401f60" Value="48b8800c000008070000" />
+      <Line Type="bytes" Address="0x1490b40" Value="800c000008070000800c000008070000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="尼尔 复制人 (NieR Replicant)" Name="原生 4K（PS4 Pro 模式）" NeoRequires="pro" Note="在 PS4 Pro 模式下输出和渲染为 3840x2160（原生 Pro 最大为 1080p）。仅启用一个分辨率选项。" Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x401f60" Value="48b8000f000070080000" />
+      <Line Type="bytes" Address="0x1490b40" Value="000f000070080000000f000070080000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="尼尔 复制人 (NieR Replicant)" Name="解锁 120 FPS" NeoRequires="120hz" Note="通过将 1/60 秒的动态帧时下限降低到 1/1000 秒，使游戏帧率超过 60 FPS，最高可达 120 FPS，具体取决于场景和分辨率。启用时管理器会开启 120 Hz 视频输出，您的电视或显示器必须支持 120 Hz。可单独使用或与任何分辨率选项配合使用。" Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1490c10" Value="6f12833a" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="尼尔 复制人 (NieR Replicant)" Name="禁用动态分辨率" Note="将渲染缩放锁定为 1.0x（禁用动态分辨率缩放）。可单独使用或与任何分辨率选项配合使用。" Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x11b0e7e" Value="e9340d000090" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="尼尔 复制人 (NieR Replicant)" Name="视距与 LOD 2 倍（PC 高）" Note="草地/道具裁剪和网格 LOD 切换距离加倍（lodScale = 0.5，匹配 PC 高设置）。仅启用一个 LOD 选项。" Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x115d8f0" Value="b80000003fc5f96ec0c3" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="尼尔 复制人 (NieR Replicant)" Name="视距与 LOD 4 倍" Note="草地/道具裁剪和网格 LOD 切换距离增加四倍（lodScale = 0.25），大幅减少画面突变。仅启用一个 LOD 选项。" Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x115d8f0" Value="b80000803ec5f96ec0c3" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="尼尔 复制人 (NieR Replicant)" Name="视距 8 倍 + 强制 LOD 0" Note="8 倍裁剪距离（lodScale = 0.125），并强制所有网格使用最高细节 LOD 0（禁用 LOD 降级）。GPU 负载较重；仅启用一个 LOD 选项。" Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x115d8f0" Value="b80000003ec5f96ec0c3" />
+      <Line Type="bytes" Address="0x115d8e0" Value="31c0c3" />
+    </PatchList>
+  </Metadata>
+</Patch>
