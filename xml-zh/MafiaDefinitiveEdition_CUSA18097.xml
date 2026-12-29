@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Patch>
+  <TitleID>
+    <ID>CUSA18097</ID>
+    <ID>CUSA18100</ID>
+    <ID>CUSA19278</ID>
+  </TitleID>
+  <Metadata Title="黑手党：最终版 (Mafia: Definitive Edition)" Name="1620p（PS4 Pro 模式）" NeoRequires="pro" Note="在 PS4 Pro 模式下，原生 2880x1620 渲染和输出，替代 2560x1440。仅启用一个分辨率条目。需要 NEO Enabler。" Author="gasb07" PatchVer="1.0" AppVer="01.04" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1bf726a" Value="400b0000" />
+      <Line Type="bytes" Address="0x1bf7275" Value="54060000" />
+      <Line Type="bytes" Address="0x4663d40" Value="400b000054060000" />
+      <Line Type="bytes" Address="0x4663d54" Value="400b000054060000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="黑手党：最终版 (Mafia: Definitive Edition)" Name="1800p（PS4 Pro 模式）" NeoRequires="pro" Note="在 PS4 Pro 模式下，原生 3200x1800 渲染和输出，替代 2560x1440。仅启用一个分辨率条目。需要 NEO Enabler。" Author="gasb07" PatchVer="1.0" AppVer="01.04" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1bf726a" Value="800c0000" />
+      <Line Type="bytes" Address="0x1bf7275" Value="08070000" />
+      <Line Type="bytes" Address="0x4663d40" Value="800c000008070000" />
+      <Line Type="bytes" Address="0x4663d54" Value="800c000008070000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="黑手党：最终版 (Mafia: Definitive Edition)" Name="原生 4K（PS4 Pro 模式）" NeoRequires="pro" Note="在 PS4 Pro 模式下，原生 3840x2160 渲染和输出，替代 2560x1440。仅启用一个分辨率条目。需要 NEO Enabler。" Author="gasb07" PatchVer="1.0" AppVer="01.04" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1bf726a" Value="000f0000" />
+      <Line Type="bytes" Address="0x1bf7275" Value="70080000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="黑手党：最终版 (Mafia: Definitive Edition)" Name="解锁 60 FPS" Note="解除 30 帧限制。可独立使用或搭配任一分辨率档位。" Author="gasb07" PatchVer="1.0" AppVer="01.04" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x312a2a1" Value="0f1f8000000000" />
+      <Line Type="bytes" Address="0x1be6dbf" Value="1000000010000000" />
+    </PatchList>
+  </Metadata>
+</Patch>

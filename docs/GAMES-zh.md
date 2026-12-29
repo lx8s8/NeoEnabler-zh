@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [上游实测记录](COMPATIBILITY.md)
 
-本表列出中文库的游戏分辨率选项，覆盖 182 个游戏 ID。点击游戏名查看中文 XML。游戏 ID 为文件列出的地区版本，不同版本的验证进度见实测记录。
+本表列出中文库的游戏分辨率选项，覆盖 191 个游戏 ID。点击游戏名查看中文 XML。游戏 ID 为文件列出的地区版本，不同版本的验证进度见实测记录。
 
 《神秘海域：德雷克合集》亚洲版 1.02 的三部作品均短测过 1440p，第一部另测普通 4K。游玩第二部或第三部时，请同时勾选第一部和目标作品的对应档位。
 
@@ -47,7 +47,7 @@
 | [雷曼：传奇](../xml-zh/RaymanLegends_CUSA00069.xml) | `CUSA00069` | 01.01 | 1440p、1620p、1800p、原生 4K |
 | [荒野大镖客 2](../xml-zh/RedDeadRedemption2_CUSA08519.xml) | `CUSA08519`<br>`CUSA03041` | 01.32 | 4K⁸ |
 | [生化危机 5](../xml-zh/ResidentEvil5_CUSA04284.xml) | `CUSA04284`<br>`CUSA04437` | 01.01 | 1440p、原生 4K |
-| [生化危机 6](../xml-zh/ResidentEvil6_CUSA03856.xml) | `CUSA03856`<br>`CUSA03840`<br>`CUSA09846` | 01.01 | 1440p、原生 4K |
+| [生化危机 6](../xml-zh/ResidentEvil6_CUSA03856.xml) | `CUSA03856`<br>`CUSA09846` | 01.01 | 1440p、原生 4K |
 | [古墓丽影：崛起](../xml-zh/RiseoftheTombRaider_CUSA05794.xml) | `CUSA05794`<br>`CUSA05720`<br>`CUSA05716`<br>`CUSA06059`<br>`CUSA06069` | 01.06 | 4K 60 帧⁸、1800p 60 帧⁸、1440p 60 帧 |
 | [闪乱神乐：少女们的选择](../xml-zh/SenranKaguraEstivalVersus_CUSA03235.xml) | `CUSA03235`<br>`CUSA03464`<br>`CUSA00893` | 01.21 | 1080p、1440p、原生 4K |
 | [闪乱神乐：沙滩戏水](../xml-zh/SenranKaguraPeachBeachSplash_CUSA08343.xml) | `CUSA08343`<br>`CUSA08373`<br>`CUSA06071` | 01.04 | 1440p、原生 4K⁸ |
@@ -65,3 +65,6 @@
 | [看门狗 2](../xml-zh/WatchDogs2_CUSA04294.xml) | `CUSA04294`<br>`CUSA04295`<br>`CUSA04459`<br>`CUSA04782`<br>`CUSA06328` | 01.18 | 1440p、1620p、1800p、原生 4K |
 | [如龙 6：生命诗篇](../xml-zh/Yakuza6TheSongOfLife_CUSA09660.xml) | `CUSA09660`<br>`CUSA09032` | 01.05 | 1440p、1620p、1800p、原生 4K⁸ |
 | [尼尔 复制人](../xml-zh/NieRReplicant_CUSA18742.xml) | `CUSA18742` | 01.00 | 1440p、1620p、1800p、原生 4K |
+| [黑手党：最终版](../xml-zh/MafiaDefinitiveEdition_CUSA18097.xml) | `CUSA18097`<br>`CUSA18100`<br>`CUSA19278` | 01.04 | 1620p、1800p、原生 4K |
+| [生化危机 6](../xml-zh/ResidentEvil6_Region2_CUSA03840.xml) | `CUSA03840` | 01.01 | 1440p、原生 4K |
+| [直到黎明](../xml-zh/UntilDawn_CUSA02636.xml) | `CUSA02636`<br>`CUSA00194`<br>`CUSA00359`<br>`CUSA00902`<br>`CUSA01423`<br>`CUSA01913` | 01.03 | 1440p、1620p、1800p、原生 4K |

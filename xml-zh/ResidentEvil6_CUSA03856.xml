@@ -2,7 +2,6 @@
 <Patch>
   <TitleID>
     <ID>CUSA03856</ID>
-    <ID>CUSA03840</ID>
     <ID>CUSA09846</ID>
   </TitleID>
   <Metadata Title="生化危机 6 (RESIDENT EVIL 6)" Name="1440p（PS4 Pro 模式）" NeoRequires="pro" Note="PS4 Pro 模式下以 2560×1440 渲染并输出。只选一个分辨率档位。需要 NeoEnabler。" Author="gasb07" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">

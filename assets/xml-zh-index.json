@@ -100,6 +100,10 @@
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/MadMax_CUSA00054.xml"
   },
   {
+    "sha": "c351c38c685feecea06435eaeaa02b8f09319b4a",
+    "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/MafiaDefinitiveEdition_CUSA18097.xml"
+  },
+  {
     "sha": "98261624e136b0f81026f6e26ab7557b5fc24a6d",
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/MediEvil_CUSA12982.xml"
   },
@@ -144,8 +148,12 @@
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/ResidentEvil5_CUSA04284.xml"
   },
   {
-    "sha": "a33d4eb966a9dac9072f908d466c6143f27b40fd",
+    "sha": "a685ce611a2d2bf55b0f00a84557c696fa8a30d2",
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/ResidentEvil6_CUSA03856.xml"
+  },
+  {
+    "sha": "98955767e6289df0b44f757cff913fdfb25630cd",
+    "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/ResidentEvil6_Region2_CUSA03840.xml"
   },
   {
     "sha": "92a585f4a570887c21e765a48568705ae0ec1d15",
@@ -198,6 +206,10 @@
   {
     "sha": "ca8f9378a3fd8686cd64102735703c6f78ea81c3",
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/UnchartedTheNathanDrakeCollection_CUSA02320.xml"
+  },
+  {
+    "sha": "f5267a88a5d3c614f6632bc7b7fadbb05729eecb",
+    "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/UntilDawn_CUSA02636.xml"
   },
   {
     "sha": "e58a1843c3cb9e862dbeb7328f845fc6563b102b",
