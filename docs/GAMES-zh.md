@@ -34,7 +34,7 @@
 | [声名狼藉：次子](../xml-zh/inFAMOUSSecondSon_CUSA00004.xml) | `CUSA00004`<br>`CUSA00223`<br>`CUSA00263`<br>`CUSA00305`<br>`CUSA00309` | 01.07 | 棋盘格 4K |
 | [正当防卫 3](../xml-zh/JustCause3_CUSA01493.xml) | `CUSA01493`<br>`CUSA02747`<br>`CUSA02748` | 01.05 | 1440p、原生 4K |
 | [杀戮地带：暗影坠落](../xml-zh/KillzoneShadowFall_CUSA00190.xml) | `CUSA00190`<br>`CUSA00002`<br>`CUSA00008`<br>`CUSA00065`<br>`CUSA00085`<br>`CUSA00191` | 01.81 | 1440p、1620p、1800p、原生 4K |
-| [疯狂的麦克斯](../xml-zh/MadMax_CUSA00054.xml) | `CUSA00054`<br>`CUSA00103`<br>`CUSA02703` | 01.06 | 1440p、1800p、原生 4K |
+| [疯狂的麦克斯](../xml-zh/MadMax_CUSA00054.xml) | `CUSA00054`<br>`CUSA02703` | 01.06 | 1440p、1800p、原生 4K |
 | [骷髅骑士](../xml-zh/MediEvil_CUSA12982.xml) | `CUSA12982`<br>`CUSA11227`<br>`CUSA15952` | 01.02 | 1440p、1800p、原生 4K |
 | [合金装备 5：幻痛](../xml-zh/MetalGearSolidVThePhantomPain_CUSA01154.xml) | `CUSA01154`<br>`CUSA01099`<br>`CUSA01140` | 01.16 | 1440p、1620p、1800p、原生 4K、棋盘格 4K |
 | [中土世界：暗影魔多 年度版](../xml-zh/MiddleEarthShadowOfMordorGOTY_CUSA02152.xml) | `CUSA02152`<br>`CUSA01939` | 01.05 | 1440p、1620p、1800p、原生 4K |
@@ -68,3 +68,4 @@
 | [黑手党：最终版](../xml-zh/MafiaDefinitiveEdition_CUSA18097.xml) | `CUSA18097`<br>`CUSA18100`<br>`CUSA19278` | 01.04 | 1620p、1800p、原生 4K |
 | [生化危机 6](../xml-zh/ResidentEvil6_Region2_CUSA03840.xml) | `CUSA03840` | 01.01 | 1440p、原生 4K |
 | [直到黎明](../xml-zh/UntilDawn_CUSA02636.xml) | `CUSA02636`<br>`CUSA00194`<br>`CUSA00359`<br>`CUSA00902`<br>`CUSA01423`<br>`CUSA01913` | 01.03 | 1440p、1620p、1800p、原生 4K |
+| [疯狂麦克斯](../xml-zh/MadMax_Region2_CUSA00103.xml) | `CUSA00103` | 01.06 | 1440p、1800p、原生 4K |

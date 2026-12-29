@@ -96,8 +96,12 @@
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/KillzoneShadowFall_CUSA00190.xml"
   },
   {
-    "sha": "fb09d538c8ac4d10827627e930fcbe18859ab9b0",
+    "sha": "78edff3b33b0ce9ff0170846b6aadfda61ef4ab5",
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/MadMax_CUSA00054.xml"
+  },
+  {
+    "sha": "1f7ab2c889860a13d98b44a78c4dc8b95873350c",
+    "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/MadMax_Region2_CUSA00103.xml"
   },
   {
     "sha": "c351c38c685feecea06435eaeaa02b8f09319b4a",
