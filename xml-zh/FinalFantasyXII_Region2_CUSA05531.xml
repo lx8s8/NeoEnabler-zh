@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Patch>
+  <TitleID>
+    <ID>CUSA05531</ID>
+    <ID>CUSA05497</ID>
+    <ID>CUSA08116</ID>
+  </TitleID>
+  <Metadata Title="最终幻想 XII 黄道时代（欧版、日版、亚版） (FINAL FANTASY XII THE ZODIAC AGE (EU, JP, Asia))" Name="1620p（PS4 Pro 模式）" NeoRequires="pro" Note="在 PS4 Pro 模式下以原生 2880x1620 渲染，替代 2560x1440。仅启用一个分辨率条目。需要 NEO Enabler。" Author="gasb07" PatchVer="1.0" AppVer="01.08" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="mask" Address="48 b8 00 0a 00 00 a0 05 00 00 48 8d 0d" Offset="0" Value="48b8400b000054060000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="最终幻想 XII 黄道时代（欧版、日版、亚版） (FINAL FANTASY XII THE ZODIAC AGE (EU, JP, Asia))" Name="1800p（PS4 Pro 模式）" NeoRequires="pro" Note="在 PS4 Pro 模式下以原生 3200x1800 渲染，替代 2560x1440。仅启用一个分辨率条目。需要 NEO Enabler。" Author="gasb07" PatchVer="1.0" AppVer="01.08" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="mask" Address="48 b8 00 0a 00 00 a0 05 00 00 48 8d 0d" Offset="0" Value="48b8800c000008070000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="最终幻想 XII 黄道时代（欧版、日版、亚版） (FINAL FANTASY XII THE ZODIAC AGE (EU, JP, Asia))" Name="原生 4K（PS4 Pro 模式）" NeoRequires="pro" Note="在 PS4 Pro 模式下以原生 3840x2160 渲染，替代 2560x1440。仅启用一个分辨率条目。需要 NEO Enabler。" Author="gasb07" PatchVer="1.0" AppVer="01.08" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="mask" Address="48 b8 00 0a 00 00 a0 05 00 00 48 8d 0d" Offset="0" Value="48b8000f000070080000" />
+    </PatchList>
+  </Metadata>
+</Patch>

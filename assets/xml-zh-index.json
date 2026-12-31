@@ -36,6 +36,10 @@
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/DarkSoulsIII_CUSA07439.xml"
   },
   {
+    "sha": "96b9ea14efa8c30a5fffb9ea1cf05f1a523342be",
+    "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/DarkSoulsII_CUSA01760.xml"
+  },
+  {
     "sha": "d2016a26e18baad71680930e49a0b89eb74c08eb",
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/DevilMayCry4SpecialEdition_CUSA01599.xml"
   },
@@ -70,6 +74,14 @@
   {
     "sha": "6cd939c645b937c5df4403d57ec34a09bf0d66ad",
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/Driveclub_CUSA00093.xml"
+  },
+  {
+    "sha": "d4baf72b80b6e25606448bcfac0905cd0aec4b73",
+    "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/FinalFantasyXII_CUSA05532.xml"
+  },
+  {
+    "sha": "8cf7c7d6e1ca770f144ba16118b37f11904e274d",
+    "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/FinalFantasyXII_Region2_CUSA05531.xml"
   },
   {
     "sha": "37bb320ccab6d43d2b36907c315781b755a0860e",
@@ -120,6 +132,10 @@
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/MiddleEarthShadowOfMordorGOTY_CUSA02152.xml"
   },
   {
+    "sha": "f944b075ac3e3a468d901cf5e9798224014fed83",
+    "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/MirrorsEdgeCatalyst_CUSA01566.xml"
+  },
+  {
     "sha": "99be34c3dc53714bd3f933233e779632ecd86107",
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/NeedForSpeedRivals_CUSA00168.xml"
   },
@@ -134,6 +150,10 @@
   {
     "sha": "37a4dad0908cb409aeffcafc8d656de85649f68d",
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/Prey_CUSA04482.xml"
+  },
+  {
+    "sha": "6653a3ac8b3fc8e106f9ca050d3a39ea586ea0e0",
+    "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/Rage2_CUSA10300.xml"
   },
   {
     "sha": "e5a4e7b3c7cb88a85d3a08b0b55ab753127198db",
@@ -216,7 +236,7 @@
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/UntilDawn_CUSA02636.xml"
   },
   {
-    "sha": "e58a1843c3cb9e862dbeb7328f845fc6563b102b",
+    "sha": "4a9dd1d14a36b070001d07f4644deef58a922b51",
     "download_url": "https://raw.githubusercontent.com/lx8s8/NeoEnabler-zh/main/xml-zh/WatchDogs2_CUSA04294.xml"
   },
   {

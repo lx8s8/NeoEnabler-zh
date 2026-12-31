@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [上游实测记录](COMPATIBILITY.md)
 
-本表列出中文库的游戏分辨率选项，覆盖 191 个游戏 ID。点击游戏名查看中文 XML。游戏 ID 为文件列出的地区版本，不同版本的验证进度见实测记录。
+本表列出中文库的游戏分辨率选项，覆盖 206 个游戏 ID。点击游戏名查看中文 XML。游戏 ID 为文件列出的地区版本，不同版本的验证进度见实测记录。
 
 《神秘海域：德雷克合集》亚洲版 1.02 的三部作品均短测过 1440p，第一部另测普通 4K。游玩第二部或第三部时，请同时勾选第一部和目标作品的对应档位。
 
@@ -69,3 +69,8 @@
 | [生化危机 6](../xml-zh/ResidentEvil6_Region2_CUSA03840.xml) | `CUSA03840` | 01.01 | 1440p、原生 4K |
 | [直到黎明](../xml-zh/UntilDawn_CUSA02636.xml) | `CUSA02636`<br>`CUSA00194`<br>`CUSA00359`<br>`CUSA00902`<br>`CUSA01423`<br>`CUSA01913` | 01.03 | 1440p、1620p、1800p、原生 4K |
 | [疯狂麦克斯](../xml-zh/MadMax_Region2_CUSA00103.xml) | `CUSA00103` | 01.06 | 1440p、1800p、原生 4K |
+| [黑暗之魂 II：原罪学者](../xml-zh/DarkSoulsII_CUSA01760.xml) | `CUSA01760`<br>`CUSA01576`<br>`CUSA01589`<br>`CUSA01713` | 01.02 | 1440p、1620p、1800p、原生 4K |
+| [最终幻想 XII 黄道时代](../xml-zh/FinalFantasyXII_CUSA05532.xml) | `CUSA05532` | 01.08 | 1620p、1800p、原生 4K |
+| [最终幻想 XII 黄道时代（欧版、日版、亚版）](../xml-zh/FinalFantasyXII_Region2_CUSA05531.xml) | `CUSA05531`<br>`CUSA05497`<br>`CUSA08116` | 01.08 | 1620p、1800p、原生 4K |
+| [镜之边缘：催化剂](../xml-zh/MirrorsEdgeCatalyst_CUSA01566.xml) | `CUSA01566`<br>`CUSA01499`<br>`CUSA01542` | 01.02 | 1440p、1620p、1800p、原生 4K⁸ |
+| [狂怒 2](../xml-zh/Rage2_CUSA10300.xml) | `CUSA10300`<br>`CUSA10339`<br>`CUSA14826`<br>`CUSA14827` | 01.10 | 1440p、1620p、1800p、原生 4K |
